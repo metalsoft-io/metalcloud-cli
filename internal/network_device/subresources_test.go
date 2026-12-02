@@ -247,7 +247,7 @@ func ndNewServer(t *testing.T, rec *ndRecorder) *httptest.Server {
 		// vendors & drivers
 		"/api/v2/network-devices/vendors":              testutils.JSONHandler(200, testutils.PaginatedResponse([]any{ndVendorItem}, 1, 1)),
 		"/api/v2/network-devices/vendors/3":            testutils.JSONHandler(200, ndVendorItem),
-		"/api/v2/network-devices/drivers/capabilities": testutils.JSONHandler(200, []any{map[string]any{"driver": "sonic_enterprise", "activationActions": []any{"start-registration"}}}),
+		"/api/v2/network-devices/drivers/capabilities": testutils.JSONHandler(200, []any{map[string]any{"driver": "sonic_enterprise", "activationActions": []any{"start-registration"}, "configuresRoutedInterfaces": false}}),
 	}
 
 	if rec != nil {

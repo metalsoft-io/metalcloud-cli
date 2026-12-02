@@ -151,7 +151,7 @@ func TestExtensionInstanceCreate_HappyPath(t *testing.T) {
 
 	ctx := testutils.SetupTestContext(ts.URL)
 	payload := sdk.CreateExtensionInstance{
-		ExtensionId: sdk.PtrInt64(5),
+		ExtensionId: 5,
 		Label:       sdk.PtrString("new-instance"),
 	}
 	if err := ExtensionInstanceCreate(ctx, "infra-1", payload); err != nil {

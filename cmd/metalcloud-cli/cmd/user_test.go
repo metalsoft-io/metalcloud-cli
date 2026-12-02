@@ -209,7 +209,7 @@ func usrUserInfoFixture(id int) map[string]interface{} {
 	return map[string]interface{}{
 		"id": id, "revision": 1, "displayName": "Example User",
 		"email": "user@example.com", "emailStatus": "active",
-		"language": "en", "accessLevel": "user", "isArchived": false,
+		"language": "en", "accessLevel": "user", "isArchived": false, "provider": "built-in",
 		"lastLoginTimestamp": "2024-01-01T00:00:00Z",
 		"createdTimestamp":   "2024-01-01T00:00:00Z",
 	}
@@ -321,7 +321,7 @@ func TestUserDelegateChildren(t *testing.T) {
 
 func TestUserDelegateAdd(t *testing.T) {
 	srv := httptest.NewServer(newMux(allPerms, func(mux *http.ServeMux) {
-		mux.HandleFunc("/api/v2/users/1/actions/add-delegate/2", func(w http.ResponseWriter, r *http.Request) {
+		mux.HandleFunc("/api/v2/users/1/actions/add-delegate", func(w http.ResponseWriter, r *http.Request) {
 			jsonResponse(w, http.StatusOK, userListFixture(1))
 		})
 	}))

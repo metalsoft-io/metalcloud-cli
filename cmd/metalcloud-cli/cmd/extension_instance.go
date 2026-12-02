@@ -246,7 +246,7 @@ Examples:
 					return fmt.Errorf("extension-id is required when config-source is not provided")
 				}
 
-				payload.ExtensionId = sdk.PtrInt64(int64(extensionInstanceFlags.extensionId))
+				payload.ExtensionId = int64(extensionInstanceFlags.extensionId)
 				if extensionInstanceFlags.label != "" {
 					payload.Label = &extensionInstanceFlags.label
 				}

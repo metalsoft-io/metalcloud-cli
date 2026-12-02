@@ -813,7 +813,9 @@ func AddDelegate(ctx context.Context, userId string, delegateId string) error {
 
 	client := api.GetApiClient(ctx)
 
-	userInfo, httpRes, err := client.UsersAPI.AddUserDelegate(ctx, userIdNumber, delegateIdNumber).Execute()
+	userInfo, httpRes, err := client.UsersAPI.AddUserDelegate(ctx, userIdNumber).
+		AddUserDelegate(sdk.AddUserDelegate{UserId: &delegateIdNumber}).
+		Execute()
 	if err := response_inspector.InspectResponse(httpRes, err); err != nil {
 		return err
 	}

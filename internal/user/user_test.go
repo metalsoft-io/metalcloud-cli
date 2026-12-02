@@ -674,7 +674,7 @@ func makeUserInfo(id int) map[string]any {
 	return map[string]any{
 		"id": id, "revision": float64(1), "displayName": "Alice",
 		"email": "alice@example.com", "emailStatus": "active",
-		"language": "en", "accessLevel": "admin", "isArchived": false,
+		"language": "en", "accessLevel": "admin", "isArchived": false, "provider": "built-in",
 		"lastLoginTimestamp": "2024-01-01T00:00:00Z",
 		"createdTimestamp":   "2024-01-01T00:00:00Z",
 	}
@@ -821,7 +821,7 @@ func TestGetSuspendReasons_500(t *testing.T) {
 func TestAddDelegate_HappyPath(t *testing.T) {
 	rec := &requestRecorder{}
 	ts := testutils.NewTestServer(map[string]http.HandlerFunc{
-		"/api/v2/users/1/actions/add-delegate/2": rec.wrap(testutils.JSONHandler(200, makeUser(1))),
+		"/api/v2/users/1/actions/add-delegate": rec.wrap(testutils.JSONHandler(200, makeUser(1))),
 	})
 	defer ts.Close()
 
@@ -830,8 +830,12 @@ func TestAddDelegate_HappyPath(t *testing.T) {
 		t.Fatalf("expected nil error, got: %v", err)
 	}
 
-	if req := rec.last(); req.Method != http.MethodPost {
+	req := rec.last()
+	if req.Method != http.MethodPost {
 		t.Errorf("expected POST, got %s", req.Method)
+	}
+	if !strings.Contains(req.Body, `"userId":2`) {
+		t.Errorf("expected body to carry delegate userId 2, got %s", req.Body)
 	}
 }
 
