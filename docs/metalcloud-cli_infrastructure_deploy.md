@@ -43,25 +43,25 @@ metalcloud-cli infrastructure deploy infrastructure_id_or_label [flags]
 ### Options
 
 ```
-      --allow-data-loss             If set, deploy will not throw error if data loss is expected.
-      --attempt-hard-shutdown       If set, force a hard power off after timeout expired and the server is not powered off (default true)
-      --attempt-soft-shutdown       If set, attempt a soft (ACPI) power off of all the servers in the infrastructure before the deploy. (default true)
-      --force-shutdown              If set, deploy will force shutdown of all servers in the infrastructure.
-  -h, --help                        help for deploy
-      --soft-shutdown-timeout int   Timeout to wait for soft shutdown before forcing hard shutdown. (default 180)
+      --allow-data-loss[=true|false]         If set, deploy will not throw error if data loss is expected.
+      --attempt-hard-shutdown[=true|false]   If set, force a hard power off after timeout expired and the server is not powered off (default true)
+      --attempt-soft-shutdown[=true|false]   If set, attempt a soft (ACPI) power off of all the servers in the infrastructure before the deploy. (default true)
+      --force-shutdown[=true|false]          If set, deploy will force shutdown of all servers in the infrastructure.
+  -h, --help[=true|false]                    help for deploy
+      --soft-shutdown-timeout int            Timeout to wait for soft shutdown before forcing hard shutdown. (default 180)
 ```
 
 ### Options inherited from parent commands
 
 ```
-  -k, --api_key string         MetalCloud API token (msat_...), or a legacy API key (<user id>:<key>), which works only until it expires
-  -c, --config string          Config file path
-  -d, --debug                  Set to enable debug logging
-  -e, --endpoint string        MetalCloud API endpoint
-  -f, --format string          Output format. Supported values are 'text','csv','md','json','yaml'. (default "text")
-  -i, --insecure_skip_verify   Set to allow insecure transport
-  -l, --log_file string        Log file path
-  -v, --verbosity string       Log level verbosity (default "INFO")
+  -k, --api_key string                      MetalCloud API token (msat_...), or a legacy API key (<user id>:<key>), which works only until it expires
+  -c, --config string                       Config file path
+  -d, --debug[=true|false]                  Set to enable debug logging
+  -e, --endpoint string                     MetalCloud API endpoint
+  -f, --format string                       Output format. Supported values are 'text','csv','md','json','yaml'. (default "text")
+  -i, --insecure_skip_verify[=true|false]   Set to allow insecure transport
+  -l, --log_file string                     Log file path
+  -v, --verbosity string                    Log level verbosity (default "INFO")
 ```
 
 ### SEE ALSO

@@ -45,7 +45,7 @@ metalcloud-cli vm-pool import-vms vm_pool_id [flags]
 
 ```
       --config-source string       Source of the import configuration. Can be 'pipe' or path to a JSON file.
-  -h, --help                       help for import-vms
+  -h, --help[=true|false]          help for import-vms
       --infrastructure-id string   Infrastructure ID to associate with the imported VMs
       --vm-names string            Comma-separated list of VM names to import
 ```
@@ -53,14 +53,14 @@ metalcloud-cli vm-pool import-vms vm_pool_id [flags]
 ### Options inherited from parent commands
 
 ```
-  -k, --api_key string         MetalCloud API token (msat_...), or a legacy API key (<user id>:<key>), which works only until it expires
-  -c, --config string          Config file path
-  -d, --debug                  Set to enable debug logging
-  -e, --endpoint string        MetalCloud API endpoint
-  -f, --format string          Output format. Supported values are 'text','csv','md','json','yaml'. (default "text")
-  -i, --insecure_skip_verify   Set to allow insecure transport
-  -l, --log_file string        Log file path
-  -v, --verbosity string       Log level verbosity (default "INFO")
+  -k, --api_key string                      MetalCloud API token (msat_...), or a legacy API key (<user id>:<key>), which works only until it expires
+  -c, --config string                       Config file path
+  -d, --debug[=true|false]                  Set to enable debug logging
+  -e, --endpoint string                     MetalCloud API endpoint
+  -f, --format string                       Output format. Supported values are 'text','csv','md','json','yaml'. (default "text")
+  -i, --insecure_skip_verify[=true|false]   Set to allow insecure transport
+  -l, --log_file string                     Log file path
+  -v, --verbosity string                    Log level verbosity (default "INFO")
 ```
 
 ### SEE ALSO

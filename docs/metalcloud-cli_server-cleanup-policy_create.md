@@ -42,31 +42,31 @@ metalcloud-cli server-cleanup-policy create [flags]
 ### Options
 
 ```
-      --cleanup-drives             Enable cleanup drives for OOB enabled servers
-      --clear-tpm                  Clear the TPM when the server is cleaned up
-      --disable-embedded-nics      Enable disabling embedded NICs
-  -h, --help                       help for create
-      --label string               Label for the server cleanup policy
-      --raid-even-drives string    RAID configuration for even number of drives (>2)
-      --raid-odd-drives string     RAID configuration for odd number of drives (>1)
-      --raid-one-drive string      RAID configuration for single drive
-      --raid-two-drives string     RAID configuration for two drives
-      --recreate-raid              Enable RAID recreation
-      --reset-raid-controllers     Reset the RAID controllers when the server is cleaned up
-      --skip-raid-actions string   Comma-separated list of RAID actions to skip
+      --cleanup-drives[=true|false]           Enable cleanup drives for OOB enabled servers
+      --clear-tpm[=true|false]                Clear the TPM when the server is cleaned up
+      --disable-embedded-nics[=true|false]    Enable disabling embedded NICs
+  -h, --help[=true|false]                     help for create
+      --label string                          Label for the server cleanup policy
+      --raid-even-drives string               RAID configuration for even number of drives (>2)
+      --raid-odd-drives string                RAID configuration for odd number of drives (>1)
+      --raid-one-drive string                 RAID configuration for single drive
+      --raid-two-drives string                RAID configuration for two drives
+      --recreate-raid[=true|false]            Enable RAID recreation
+      --reset-raid-controllers[=true|false]   Reset the RAID controllers when the server is cleaned up
+      --skip-raid-actions string              Comma-separated list of RAID actions to skip
 ```
 
 ### Options inherited from parent commands
 
 ```
-  -k, --api_key string         MetalCloud API token (msat_...), or a legacy API key (<user id>:<key>), which works only until it expires
-  -c, --config string          Config file path
-  -d, --debug                  Set to enable debug logging
-  -e, --endpoint string        MetalCloud API endpoint
-  -f, --format string          Output format. Supported values are 'text','csv','md','json','yaml'. (default "text")
-  -i, --insecure_skip_verify   Set to allow insecure transport
-  -l, --log_file string        Log file path
-  -v, --verbosity string       Log level verbosity (default "INFO")
+  -k, --api_key string                      MetalCloud API token (msat_...), or a legacy API key (<user id>:<key>), which works only until it expires
+  -c, --config string                       Config file path
+  -d, --debug[=true|false]                  Set to enable debug logging
+  -e, --endpoint string                     MetalCloud API endpoint
+  -f, --format string                       Output format. Supported values are 'text','csv','md','json','yaml'. (default "text")
+  -i, --insecure_skip_verify[=true|false]   Set to allow insecure transport
+  -l, --log_file string                     Log file path
+  -v, --verbosity string                    Log level verbosity (default "INFO")
 ```
 
 ### SEE ALSO

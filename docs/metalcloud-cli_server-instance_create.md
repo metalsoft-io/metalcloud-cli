@@ -37,7 +37,7 @@ metalcloud-cli server-instance create infrastructure_id_or_label [flags]
 ```
       --config-source string   Source of the new server instance configuration. Can be 'pipe' or path to a JSON/YAML file.
       --group-id int           ID of the server instance group the instance belongs to.
-  -h, --help                   help for create
+  -h, --help[=true|false]      help for create
       --hostname string        Custom hostname (subdomain) of the instance.
       --label string           Label of the new server instance.
       --os-template-id int     ID of the OS template to deploy.
@@ -48,14 +48,14 @@ metalcloud-cli server-instance create infrastructure_id_or_label [flags]
 ### Options inherited from parent commands
 
 ```
-  -k, --api_key string         MetalCloud API token (msat_...), or a legacy API key (<user id>:<key>), which works only until it expires
-  -c, --config string          Config file path
-  -d, --debug                  Set to enable debug logging
-  -e, --endpoint string        MetalCloud API endpoint
-  -f, --format string          Output format. Supported values are 'text','csv','md','json','yaml'. (default "text")
-  -i, --insecure_skip_verify   Set to allow insecure transport
-  -l, --log_file string        Log file path
-  -v, --verbosity string       Log level verbosity (default "INFO")
+  -k, --api_key string                      MetalCloud API token (msat_...), or a legacy API key (<user id>:<key>), which works only until it expires
+  -c, --config string                       Config file path
+  -d, --debug[=true|false]                  Set to enable debug logging
+  -e, --endpoint string                     MetalCloud API endpoint
+  -f, --format string                       Output format. Supported values are 'text','csv','md','json','yaml'. (default "text")
+  -i, --insecure_skip_verify[=true|false]   Set to allow insecure transport
+  -l, --log_file string                     Log file path
+  -v, --verbosity string                    Log level verbosity (default "INFO")
 ```
 
 ### SEE ALSO
