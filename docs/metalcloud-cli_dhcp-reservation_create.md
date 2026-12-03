@@ -22,7 +22,7 @@ Required Flags (one of):
   --subnet-pool-id     Allocate from these pools, in order (auto allocation)
   --config-source      'pipe' to read from stdin, or a path to a JSON/YAML file
 
-Optional Flags:
+Optional Flags (not allowed with --config-source; set these in the file instead):
   --mac-address   MAC address to match, as six colon-separated hex octets
   --circuit-id    Option 82 circuit id to match
   --device-type   Device type guard/filter
@@ -46,7 +46,7 @@ metalcloud-cli dhcp-reservation create site_id_or_label ip_version [flags]
       --config-source string   Source of the new DHCP reservation configuration. Can be 'pipe' or path to a JSON/YAML file.
       --device-type string     Device type guard/filter.
       --giaddr string          Relay gateway address (giaddr) to match.
-  -h, --help                   help for create
+  -h, --help[=true|false]      help for create
       --ip string              Manual allocation: the IP address to pin for this reservation.
       --mac-address string     MAC address to match, as six colon-separated hex octets.
       --priority int           Tiebreaker among equally specific matches (lower = higher precedence).
@@ -58,14 +58,14 @@ metalcloud-cli dhcp-reservation create site_id_or_label ip_version [flags]
 ### Options inherited from parent commands
 
 ```
-  -k, --api_key string         MetalCloud API key
-  -c, --config string          Config file path
-  -d, --debug                  Set to enable debug logging
-  -e, --endpoint string        MetalCloud API endpoint
-  -f, --format string          Output format. Supported values are 'text','csv','md','json','yaml'. (default "text")
-  -i, --insecure_skip_verify   Set to allow insecure transport
-  -l, --log_file string        Log file path
-  -v, --verbosity string       Log level verbosity (default "INFO")
+  -k, --api_key string                      MetalCloud API token (msat_...), or a legacy API key (<user id>:<key>), which works only until it expires
+  -c, --config string                       Config file path
+  -d, --debug[=true|false]                  Set to enable debug logging
+  -e, --endpoint string                     MetalCloud API endpoint
+  -f, --format string                       Output format. Supported values are 'text','csv','md','json','yaml'. (default "text")
+  -i, --insecure_skip_verify[=true|false]   Set to allow insecure transport
+  -l, --log_file string                     Log file path
+  -v, --verbosity string                    Log level verbosity (default "INFO")
 ```
 
 ### SEE ALSO

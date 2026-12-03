@@ -26,20 +26,20 @@ Use cases:
 ### Options
 
 ```
-  -h, --help   help for firmware-binary
+  -h, --help[=true|false]   help for firmware-binary
 ```
 
 ### Options inherited from parent commands
 
 ```
-  -k, --api_key string         MetalCloud API key
-  -c, --config string          Config file path
-  -d, --debug                  Set to enable debug logging
-  -e, --endpoint string        MetalCloud API endpoint
-  -f, --format string          Output format. Supported values are 'text','csv','md','json','yaml'. (default "text")
-  -i, --insecure_skip_verify   Set to allow insecure transport
-  -l, --log_file string        Log file path
-  -v, --verbosity string       Log level verbosity (default "INFO")
+  -k, --api_key string                      MetalCloud API token (msat_...), or a legacy API key (<user id>:<key>), which works only until it expires
+  -c, --config string                       Config file path
+  -d, --debug[=true|false]                  Set to enable debug logging
+  -e, --endpoint string                     MetalCloud API endpoint
+  -f, --format string                       Output format. Supported values are 'text','csv','md','json','yaml'. (default "text")
+  -i, --insecure_skip_verify[=true|false]   Set to allow insecure transport
+  -l, --log_file string                     Log file path
+  -v, --verbosity string                    Log level verbosity (default "INFO")
 ```
 
 ### SEE ALSO
@@ -50,4 +50,5 @@ Use cases:
 * [metalcloud-cli firmware-binary delete](metalcloud-cli_firmware-binary_delete.md)	 - Delete a firmware binary permanently
 * [metalcloud-cli firmware-binary get](metalcloud-cli_firmware-binary_get.md)	 - Get detailed information about a specific firmware binary
 * [metalcloud-cli firmware-binary list](metalcloud-cli_firmware-binary_list.md)	 - List all firmware binaries
+* [metalcloud-cli firmware-binary update](metalcloud-cli_firmware-binary_update.md)	 - Update a firmware binary from a configuration file
 

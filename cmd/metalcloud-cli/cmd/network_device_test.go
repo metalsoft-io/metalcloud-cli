@@ -283,7 +283,7 @@ func newNetworkDeviceSubResourceServer() *httptest.Server {
 		})
 		mux.HandleFunc("/api/v2/network-devices/drivers/capabilities", func(w http.ResponseWriter, r *http.Request) {
 			jsonResponse(w, http.StatusOK, []interface{}{
-				map[string]interface{}{"driver": "sonic_enterprise", "activationActions": []interface{}{"start-registration"}},
+				map[string]interface{}{"driver": "sonic_enterprise", "activationActions": []interface{}{"start-registration"}, "configuresRoutedInterfaces": false},
 			})
 		})
 	}))
@@ -360,7 +360,6 @@ func TestNetworkDeviceSubResourceRequiredFlags(t *testing.T) {
 		{"network-device", "re-provision", "1"},
 		{"network-device", "run-extension", "1"},
 		{"network-device", "vendor", "update", "3"},
-		{"network-device", "set-health-monitoring-filter"},
 	}
 
 	for _, args := range cases {

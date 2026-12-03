@@ -247,7 +247,7 @@ func ndNewServer(t *testing.T, rec *ndRecorder) *httptest.Server {
 		// vendors & drivers
 		"/api/v2/network-devices/vendors":              testutils.JSONHandler(200, testutils.PaginatedResponse([]any{ndVendorItem}, 1, 1)),
 		"/api/v2/network-devices/vendors/3":            testutils.JSONHandler(200, ndVendorItem),
-		"/api/v2/network-devices/drivers/capabilities": testutils.JSONHandler(200, []any{map[string]any{"driver": "sonic_enterprise", "activationActions": []any{"start-registration"}}}),
+		"/api/v2/network-devices/drivers/capabilities": testutils.JSONHandler(200, []any{map[string]any{"driver": "sonic_enterprise", "activationActions": []any{"start-registration"}, "configuresRoutedInterfaces": false}}),
 	}
 
 	if rec != nil {
@@ -526,12 +526,6 @@ func TestNetworkDeviceMonitoringCommands(t *testing.T) {
 		t.Errorf("NetworkDeviceStatisticsGet: %v", err)
 	}
 
-	if err := NetworkDeviceSetHealthMonitoringFilter(ctx, "socket-1", nil, []string{"1"}, nil, nil); err != nil {
-		t.Fatalf("NetworkDeviceSetHealthMonitoringFilter: %v", err)
-	}
-	if got := rec.last(); !strings.Contains(got.Query, "socketId=socket-1") {
-		t.Errorf("expected socketId in query, got: %q", got.Query)
-	}
 }
 
 func TestNetworkDeviceSnmpMonitoringBatch_NoSelection(t *testing.T) {

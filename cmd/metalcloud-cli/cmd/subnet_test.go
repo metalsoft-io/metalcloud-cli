@@ -17,7 +17,7 @@ var subnetItem = map[string]interface{}{
 	"parentSubnetId": 0.0, "ipVersion": "ipv4",
 	"networkAddress": "10.0.0.0", "prefixLength": 24.0,
 	"netmask": "255.255.255.0", "defaultGatewayAddress": "10.0.0.1",
-	"isPool": false, "allocationDenylist": []interface{}{}, "childOverlapAllowRules": []interface{}{},
+	"isPool": false, "allocationSourceId": nil, "allocationDenylist": []interface{}{}, "childOverlapAllowRules": []interface{}{},
 }
 
 func newSubnetTestServer() *httptest.Server {

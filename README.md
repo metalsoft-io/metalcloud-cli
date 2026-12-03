@@ -49,23 +49,76 @@ To install using `go get` (this should also work on Windows):
 go get github.com/metalsoft-io/metalcloud-cli
 ```
 
-## Getting the API key
+## Getting an API token
 
-In the MetalCloud's UI go to the upper left corner and click on your initials. Then go to **Account Settings** > **API Key** and copy the API key.
+In the MetalCloud's UI go to the upper left corner and click on your initials. Then go to **Account Settings** > **API Tokens**, create a token and copy its value (it starts with `msat_`). The value is shown only once, when the token is created or regenerated.
+
+To run administration commands (servers, accounts, users and other resources that need admin permissions), choose the **System** scope when creating the token. A token with the default **Account** scope only grants what any user of your account can do, and those commands fail with `403 Forbidden`. The scope choice is shown only to users with the `global_token_write` permission.
+
+API keys created before version 8.0 (of the form `<user id>:<key>`) keep working as API tokens with the **System** scope until they expire, so an existing configuration keeps working unchanged. API tokens are created, regenerated and deleted only in the UI.
 
 Configure credentials as environment variables:
 
 ```bash
 export METALCLOUD_ENDPOINT="https://metal.mycompany.com"
-export METALCLOUD_API_KEY="<your key>"
+export METALCLOUD_API_KEY="<your API token>"
 ```
 
-Alternatively you can put the endpoint and API key configuration in a `metalcloud.yaml` configuration file:
+Alternatively you can put the endpoint and API token configuration in a `metalcloud.yaml` configuration file:
 
 ```yaml
 endpoint: 'https://metal.mycompany.com'
-api_key: '<your key>'
+api_key: '<your API token>'
 ```
+
+The environment variable and the configuration key keep the name `api_key` for compatibility with existing configurations; they accept both an API token and a legacy API key, which works only until it expires.
+
+## Signing in
+
+Instead of an API token you can sign in as yourself, with whatever you use to sign in to the UI (password with MFA, LDAP, SAML or OIDC):
+
+```bash
+metalcloud-cli login
+```
+
+The command prints a URL and a code, and opens the URL in your browser. Check that the page shows the same code, confirm your identity and approve. On a machine without a browser, run `metalcloud-cli login --no-browser` and open the printed URL on any other device. The endpoint (`--endpoint`, `METALCLOUD_ENDPOINT` or `metalcloud.yaml`) must be set; no API token is needed.
+
+The session is saved in `$HOME/.metalcloud/sessions.json` (the folder is readable only by you, and so is the file), one entry per endpoint. `metalcloud.yaml` is never changed. If other users can read or change the file, or replace it through the folder, because of the permissions or because the file or folder belongs to someone other than you or root (for example after a restore from a backup), every command that uses a saved session prints a warning on stderr that says how to fix it.
+
+Each command uses, in this order:
+
+1. the API token from `--api_key`, `METALCLOUD_API_KEY` or `metalcloud.yaml`;
+2. else the service account token file, if one is set (see below);
+3. else the saved session for the endpoint, if it has not expired;
+4. else it stops and asks you to sign in.
+
+A session ends by the same rules as a browser session, for example after an hour without use or after a password change. The next command then removes it and asks you to run `metalcloud-cli login` again. Only one CLI session per user is kept: signing in again, on any machine, ends the previous one.
+
+`metalcloud-cli logout` ends the session on the server and removes it from the file, even if the server can't be reached.
+
+A CLI session has the same access as your UI session, except for what could be misused if a sign-in were approved by mistake: it can't manage API tokens, change your password, email or two-factor authentication, or re-authenticate. Those commands fail with `403 This route does not accept a CLI session; use the UI or an API token.`, and the session stays. The user also needs the `api_key_use` permission, as for API tokens. Older servers without this feature answer: `This MetalCloud doesn't support signing in from the CLI; use an API token.`
+
+### Signing in as a service account
+
+Automation (a CI job, a Kubernetes workload) can sign in as a service account with a token from your OIDC provider, without a person or a browser:
+
+```bash
+metalcloud-cli login --service-account-token-file /var/run/secrets/metalcloud/token
+```
+
+Set `--service-account-token-file` or the environment variable `METALCLOUD_SERVICE_ACCOUNT_TOKEN_FILE` (or `service-account-token-file` in `metalcloud.yaml`) to the path of a file that holds the provider token. Your tooling keeps the file current; the CLI reads it, trimmed, at each sign-in and never keeps a copy. If the file belongs to someone other than you or root, or its permissions let other users change it, each sign-in from it prints a warning on stderr and still goes ahead.
+
+While the token file is set, every command signs in with it, so `login` is optional for automation. The session is saved in `$HOME/.metalcloud/sessions.json` as a service account session, separate from your own session for the same endpoint, which is ignored but not removed. Each token file has its own session, so two service accounts can share one `$HOME`. A command signs in again from the file when there is no such session or it ends within 60 seconds, or when the server has ended the session earlier (the command's first calls then get a `401`; the CLI signs in once and repeats them). If the session can't be saved, for example on a read-only `$HOME`, the command still runs and prints a warning on stderr, and the next command signs in again. If a command gets a `401` after it has started, it fails with `The service account's session ended; the next command signs in again from the token file.` `--api_key` and `METALCLOUD_API_KEY` still take precedence.
+
+A rejected token answers `The provider token wasn't accepted; check the token file and the service account's subject.`, and a MetalCloud that has service accounts turned off answers `This MetalCloud doesn't accept service accounts.` `metalcloud-cli logout` removes only your own session.
+
+An administrator creates the service account with the subject (`sub`) that the provider puts in its tokens; a service account has no password:
+
+```bash
+metalcloud-cli user create --email robot@mycompany.com --service-account-subject client-1 --access-level user
+```
+
+`metalcloud-cli user get` shows the provider (`service-account`) in its text output, and `-f json` or `-f yaml` of `user get` show `provider` and `serviceAccountSubject`; `user list -f json` or `-f yaml` shows `provider`.
 
 ## Getting a list of supported commands
 
@@ -209,7 +262,7 @@ To run the CLI in VS Code in debug mode add the following configuration in `laun
             "showLog": false,
             "dlvFlags": ["--check-go-version=false"],
             "env": {
-                "METALCLOUD_API_KEY": "<your key>",
+                "METALCLOUD_API_KEY": "<your API token>",
                 "METALCLOUD_ENDPOINT": "https://metal.mycompany.com"
             }
         }
@@ -237,7 +290,7 @@ go test $(go list ./... | grep -v '/internal/testutils\|/internal/vm$\|/pkg/api\
 
 ```bash
 export METALCLOUD_ENDPOINT="https://your-instance.metalsoft.io"
-export METALCLOUD_API_KEY="<your key>"
+export METALCLOUD_API_KEY="<your API token>"
 go test -tags integration -v ./test/integration/
 ```
 
@@ -253,13 +306,12 @@ Integration tests are read-only (list/get only). They skip automatically when `M
 
 ```bash
 export METALCLOUD_ENDPOINT="https://your-instance.metalsoft.io"
-export METALCLOUD_API_KEY="<your key>"
+export METALCLOUD_API_KEY="<your API token>"
 export METALCLOUD_TEST_SITE_ID="<site id>"
 # Optional — enables additional tests:
 # export METALCLOUD_TEST_FABRIC_ID="<fabric id>"      # logical-network-profile CRUD
 # export METALCLOUD_TEST_INFRA_ID="<infra id>"        # server-instance-group CRUD
 # export METALCLOUD_TEST_SERVER_TYPE_ID="<type id>"   # server-instance-group CRUD
-# export METALCLOUD_TEST_CRON_FUNCTION="<fn name>"    # cron-job CRUD (function names are deployment-specific)
 go test -tags integration_crud -v ./test/integration/
 ```
 

@@ -125,7 +125,7 @@ func ScheduledJobGet(ctx context.Context, scheduledJobId string) error {
 		return fmt.Errorf("failed to parse scheduled job: %w", err)
 	}
 
-	return formatter.PrintResult(scheduledJob, &scheduledJobPrintConfig)
+	return utils.PrintOneRaw(body, scheduledJob, &scheduledJobPrintConfig)
 }
 
 func ScheduledJobCreate(ctx context.Context, configBytes []byte) error {
@@ -162,7 +162,7 @@ func ScheduledJobUpdate(ctx context.Context, scheduledJobId string, configBytes 
 
 	client := api.GetApiClient(ctx)
 
-	_, httpRes, err := client.JobAPI.UpdateScheduledJob(ctx, float32(id)).UpdateScheduledJob(scheduledJobConfig).Execute()
+	_, httpRes, err := client.JobAPI.UpdateScheduledJob(ctx, int64(id)).UpdateScheduledJob(scheduledJobConfig).Execute()
 	if err := response_inspector.InspectResponse(httpRes, err); err != nil {
 		return err
 	}

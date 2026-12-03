@@ -14,7 +14,7 @@ Available commands:
   - Information: components, component-info, inventory, fetch-versions
   - Updates: update-info, update-component
   - Upgrades: upgrade, upgrade-component, schedule-upgrade
-  - Auditing: generate-audit
+  - Auditing: generate-audit, search-dry-run
 
 Use "metalcloud-cli server firmware [command] --help" for detailed information about each command.
 
@@ -22,20 +22,20 @@ Use "metalcloud-cli server firmware [command] --help" for detailed information a
 ### Options
 
 ```
-  -h, --help   help for firmware
+  -h, --help[=true|false]   help for firmware
 ```
 
 ### Options inherited from parent commands
 
 ```
-  -k, --api_key string         MetalCloud API key
-  -c, --config string          Config file path
-  -d, --debug                  Set to enable debug logging
-  -e, --endpoint string        MetalCloud API endpoint
-  -f, --format string          Output format. Supported values are 'text','csv','md','json','yaml'. (default "text")
-  -i, --insecure_skip_verify   Set to allow insecure transport
-  -l, --log_file string        Log file path
-  -v, --verbosity string       Log level verbosity (default "INFO")
+  -k, --api_key string                      MetalCloud API token (msat_...), or a legacy API key (<user id>:<key>), which works only until it expires
+  -c, --config string                       Config file path
+  -d, --debug[=true|false]                  Set to enable debug logging
+  -e, --endpoint string                     MetalCloud API endpoint
+  -f, --format string                       Output format. Supported values are 'text','csv','md','json','yaml'. (default "text")
+  -i, --insecure_skip_verify[=true|false]   Set to allow insecure transport
+  -l, --log_file string                     Log file path
+  -v, --verbosity string                    Log level verbosity (default "INFO")
 ```
 
 ### SEE ALSO
@@ -48,6 +48,7 @@ Use "metalcloud-cli server firmware [command] --help" for detailed information a
 * [metalcloud-cli server firmware inventory](metalcloud-cli_server_firmware_inventory.md)	 - Get firmware inventory from redfish
 * [metalcloud-cli server firmware schedule-upgrade](metalcloud-cli_server_firmware_schedule-upgrade.md)	 - Schedule a firmware upgrade for a server
 * [metalcloud-cli server firmware schedule-upgrade-batch](metalcloud-cli_server_firmware_schedule-upgrade-batch.md)	 - Schedule a firmware upgrade for several servers at once
+* [metalcloud-cli server firmware search-dry-run](metalcloud-cli_server_firmware_search-dry-run.md)	 - Explain which firmware binaries match each component of a server
 * [metalcloud-cli server firmware update-component](metalcloud-cli_server_firmware_update-component.md)	 - Update firmware component settings
 * [metalcloud-cli server firmware update-info](metalcloud-cli_server_firmware_update-info.md)	 - Update firmware information for a server
 * [metalcloud-cli server firmware upgrade](metalcloud-cli_server_firmware_upgrade.md)	 - Upgrade firmware for all components on a server

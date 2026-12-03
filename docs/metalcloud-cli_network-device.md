@@ -13,20 +13,20 @@ monitor network devices.
 ### Options
 
 ```
-  -h, --help   help for network-device
+  -h, --help[=true|false]   help for network-device
 ```
 
 ### Options inherited from parent commands
 
 ```
-  -k, --api_key string         MetalCloud API key
-  -c, --config string          Config file path
-  -d, --debug                  Set to enable debug logging
-  -e, --endpoint string        MetalCloud API endpoint
-  -f, --format string          Output format. Supported values are 'text','csv','md','json','yaml'. (default "text")
-  -i, --insecure_skip_verify   Set to allow insecure transport
-  -l, --log_file string        Log file path
-  -v, --verbosity string       Log level verbosity (default "INFO")
+  -k, --api_key string                      MetalCloud API token (msat_...), or a legacy API key (<user id>:<key>), which works only until it expires
+  -c, --config string                       Config file path
+  -d, --debug[=true|false]                  Set to enable debug logging
+  -e, --endpoint string                     MetalCloud API endpoint
+  -f, --format string                       Output format. Supported values are 'text','csv','md','json','yaml'. (default "text")
+  -i, --insecure_skip_verify[=true|false]   Set to allow insecure transport
+  -l, --log_file string                     Log file path
+  -v, --verbosity string                    Log level verbosity (default "INFO")
 ```
 
 ### SEE ALSO
@@ -61,7 +61,6 @@ monitor network devices.
 * [metalcloud-cli network-device run-extension-config-example](metalcloud-cli_network-device_run-extension-config-example.md)	 - Example configuration for the run-extension command
 * [metalcloud-cli network-device secret](metalcloud-cli_network-device_secret.md)	 - Manage the secrets of a network device
 * [metalcloud-cli network-device set-defective](metalcloud-cli_network-device_set-defective.md)	 - Set the network device as defective
-* [metalcloud-cli network-device set-health-monitoring-filter](metalcloud-cli_network-device_set-health-monitoring-filter.md)	 - Set the network device filter of a health monitoring socket
 * [metalcloud-cli network-device set-port-status](metalcloud-cli_network-device_set-port-status.md)	 - Enable or disable a specific port on the network device
 * [metalcloud-cli network-device snapshot](metalcloud-cli_network-device_snapshot.md)	 - Inspect the configuration snapshots of a network device
 * [metalcloud-cli network-device snmp-monitoring](metalcloud-cli_network-device_snmp-monitoring.md)	 - Manage the SNMP monitoring subscription of network devices

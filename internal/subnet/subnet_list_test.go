@@ -10,7 +10,7 @@ import (
 )
 
 // subnetJSON is a minimal valid Subnet JSON (all required fields present).
-const subnetJSON = `{"id":1,"label":"subnet-1","name":"subnet-1","annotations":{},"createdAt":"2024-01-01T00:00:00Z","updatedAt":"2024-01-01T00:00:00Z","revision":1,"tags":{},"parentSubnetId":0,"ipVersion":"ipv4","networkAddress":"10.0.0.0","prefixLength":24,"netmask":"255.255.255.0","defaultGatewayAddress":"10.0.0.1","isPool":false,"allocationDenylist":[],"childOverlapAllowRules":[]}`
+const subnetJSON = `{"id":1,"label":"subnet-1","name":"subnet-1","annotations":{},"createdAt":"2024-01-01T00:00:00Z","updatedAt":"2024-01-01T00:00:00Z","revision":1,"tags":{},"parentSubnetId":0,"ipVersion":"ipv4","networkAddress":"10.0.0.0","prefixLength":24,"netmask":"255.255.255.0","defaultGatewayAddress":"10.0.0.1","isPool":false,"allocationSourceId":null,"allocationDenylist":[],"childOverlapAllowRules":[]}`
 
 func subnetListHandler(statusCode int, count, currentPage, totalPages int) http.HandlerFunc {
 	items := make([]string, count)
@@ -47,7 +47,7 @@ func subnetPage(n int) []any {
 			"revision": 1, "tags": map[string]any{}, "parentSubnetId": 0,
 			"ipVersion": "ipv4", "networkAddress": fmt.Sprintf("10.0.%d.0", i),
 			"prefixLength": 24, "netmask": "255.255.255.0",
-			"defaultGatewayAddress": "10.0.0.1", "isPool": false,
+			"defaultGatewayAddress": "10.0.0.1", "isPool": false, "allocationSourceId": nil,
 			"allocationDenylist": []any{}, "childOverlapAllowRules": []any{},
 		}
 	}

@@ -15,7 +15,7 @@ Configuration Methods:
 
 Required Flags (when not using --config-source):
   --name            Name of the firmware catalog
-  --vendor          Vendor type: 'dell', 'hp', or 'lenovo'
+  --vendor          Vendor type: 'dell', 'hp', 'lenovo', 'supermicro' or 'nvidia'
   --update-type     Update method: 'online' or 'offline'
 
 Source Configuration (mutually exclusive):
@@ -41,6 +41,15 @@ SSH Configuration (mutually exclusive):
   --user-private-key-path    Path to SSH private key (default: ~/.ssh/id_rsa)
   --known-hosts-path         Path to SSH known hosts file (default: ~/.ssh/known_hosts)
   --ignore-host-key-check    Skip SSH host key verification
+
+NVIDIA HGX/DGX bundles:
+  NVIDIA publishes no machine-readable catalog. Describe a downloaded bundle with a JSON manifest
+  (steps, package files with their SHA-256, target platforms, optional prerequisites) and pass it
+  with --vendor-local-catalog-path; --vendor-local-binaries-path is the folder with the package
+  files, which are checked against the manifest before anything is sent. Each bundle version is one
+  catalog (vendor id "<bundleName>@<bundleVersion>"): importing it again updates that catalog and its
+  binaries. --vendor-url, --download-binaries and --server-types do not apply.
+  --force    Replace a package file whose checksum changed in a catalog imported before
 
 ```
 metalcloud-cli firmware-catalog create [flags]
@@ -82,6 +91,19 @@ metalcloud-cli firmware-catalog create \
   --server-types "M.8.8.2.v5" \
   --update-type online
 
+NVIDIA example (bundle manifest, uploaded to the offline repository):
+metalcloud-cli firmware-catalog create \
+  --name "NVIDIA HGX H100 25.06.1" \
+  --vendor nvidia \
+  --update-type offline \
+  --vendor-local-catalog-path ./hgx-h100/manifest.json \
+  --vendor-local-binaries-path ./hgx-h100 \
+  --upload-binaries \
+  --repo-base-url https://repo.mycloud.com/nvidia/hgx-h100/25.06.1 \
+  --repo-ssh-host repo.mycloud.com:22 \
+  --repo-ssh-user admin \
+  --repo-ssh-path /var/www/html/nvidia/hgx-h100/25.06.1
+
 Lenovo example using config file:
 metalcloud-cli firmware-catalog create --config-source ./lenovo-config.json
 
@@ -115,40 +137,41 @@ server_types_filter:
 ### Options
 
 ```
-      --config-source string                Source of the new firmware catalog configuration. Can be 'pipe' or path to a JSON file.
-      --description string                  Description of the firmware catalog
-      --download-binaries                   Download binaries from the vendor catalog
-  -h, --help                                help for create
-      --ignore-host-key-check               Ignore host key check for SSH connections
-      --known-hosts-path string             Path to the known hosts file for SSH connections (default "~/.ssh/known_hosts")
-      --name string                         Name of the firmware catalog
-      --repo-base-url string                Base URL of the offline repository
-      --repo-ssh-host string                SSH host with port of the offline repository
-      --repo-ssh-path string                The path to the target folder in the SSH repository
-      --repo-ssh-user string                SSH user for the offline repository
-      --server-types strings                List of supported Metalsoft server types (comma-separated)
-      --update-type string                  Update type (e.g., 'online', 'offline')
-      --upload-binaries                     Upload binaries to the offline repository
-      --user-private-key-path string        Path to the user's private SSH key (default "~/.ssh/id_rsa")
-      --vendor string                       Vendor type (e.g., 'dell', 'hp')
-      --vendor-local-binaries-path string   Path to the local binaries directory
-      --vendor-local-catalog-path string    Path to the local catalog file
-      --vendor-systems strings              List of supported vendor systems (comma-separated)
-      --vendor-token string                 Token for accessing the online vendor catalog
-      --vendor-url string                   URL of the online vendor catalog
+      --config-source string                 Source of the new firmware catalog configuration. Can be 'pipe' or path to a JSON file.
+      --description string                   Description of the firmware catalog
+      --download-binaries[=true|false]       Download binaries from the vendor catalog
+      --force[=true|false]                   NVIDIA only: replace a package file whose checksum changed in a catalog imported before
+  -h, --help[=true|false]                    help for create
+      --ignore-host-key-check[=true|false]   Ignore host key check for SSH connections
+      --known-hosts-path string              Path to the known hosts file for SSH connections (default "~/.ssh/known_hosts")
+      --name string                          Name of the firmware catalog
+      --repo-base-url string                 Base URL of the offline repository
+      --repo-ssh-host string                 SSH host with port of the offline repository
+      --repo-ssh-path string                 The path to the target folder in the SSH repository
+      --repo-ssh-user string                 SSH user for the offline repository
+      --server-types strings                 List of supported Metalsoft server types (comma-separated)
+      --update-type string                   Update type (e.g., 'online', 'offline')
+      --upload-binaries[=true|false]         Upload binaries to the offline repository
+      --user-private-key-path string         Path to the user's private SSH key (default "~/.ssh/id_rsa")
+      --vendor string                        Vendor type ('dell', 'hp', 'lenovo', 'supermicro', 'nvidia')
+      --vendor-local-binaries-path string    Path to the local binaries directory
+      --vendor-local-catalog-path string     Path to the local catalog file
+      --vendor-systems strings               List of supported vendor systems (comma-separated)
+      --vendor-token string                  Token for accessing the online vendor catalog
+      --vendor-url string                    URL of the online vendor catalog
 ```
 
 ### Options inherited from parent commands
 
 ```
-  -k, --api_key string         MetalCloud API key
-  -c, --config string          Config file path
-  -d, --debug                  Set to enable debug logging
-  -e, --endpoint string        MetalCloud API endpoint
-  -f, --format string          Output format. Supported values are 'text','csv','md','json','yaml'. (default "text")
-  -i, --insecure_skip_verify   Set to allow insecure transport
-  -l, --log_file string        Log file path
-  -v, --verbosity string       Log level verbosity (default "INFO")
+  -k, --api_key string                      MetalCloud API token (msat_...), or a legacy API key (<user id>:<key>), which works only until it expires
+  -c, --config string                       Config file path
+  -d, --debug[=true|false]                  Set to enable debug logging
+  -e, --endpoint string                     MetalCloud API endpoint
+  -f, --format string                       Output format. Supported values are 'text','csv','md','json','yaml'. (default "text")
+  -i, --insecure_skip_verify[=true|false]   Set to allow insecure transport
+  -l, --log_file string                     Log file path
+  -v, --verbosity string                    Log level verbosity (default "INFO")
 ```
 
 ### SEE ALSO

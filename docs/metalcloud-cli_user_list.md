@@ -13,8 +13,8 @@ can be sorted and searched through.
 Filters:
   --archived              Return only archived users
   --filter-id             Filter by specific user ID
-  --filter-display-name   Filter by user display name (partial matches)
-  --filter-email          Filter by email address (partial matches)
+  --filter-display-name   Filter by a whole display name (case-insensitive)
+  --filter-email          Filter by a whole email address (case-insensitive)
   --filter-account-id     Filter by account ID
   --filter-infrastructure-id Filter by default infrastructure ID
 
@@ -26,7 +26,8 @@ Search and Sort:
 Examples:
   metalcloud-cli user list
   metalcloud-cli user list --archived
-  metalcloud-cli user list --filter-email "@company.com"
+  metalcloud-cli user list --filter-email "jane.doe@company.com"
+  metalcloud-cli user list --search "@company.com" --search-by email
   metalcloud-cli user list --search "john" --search-by "displayName,email"
   metalcloud-cli user list --sort-by "createdTimestamp:DESC"
 
@@ -37,13 +38,13 @@ metalcloud-cli user list [flags]
 ### Options
 
 ```
-      --archived                          Return only archived users.
+      --archived[=true|false]             Return only archived users.
       --filter-account-id string          Filter by account ID.
-      --filter-display-name string        Filter by display name.
-      --filter-email string               Filter by email.
+      --filter-display-name string        Filter by a whole display name (case-insensitive).
+      --filter-email string               Filter by a whole email address (case-insensitive).
       --filter-id string                  Filter by user ID.
       --filter-infrastructure-id string   Filter by default infrastructure ID.
-  -h, --help                              help for list
+  -h, --help[=true|false]                 help for list
       --search string                     Search term to filter results.
       --search-by string                  Fields to search by (e.g., 'displayName,email').
       --sort-by string                    Sort by field (e.g., 'id:ASC'). (default "id:ASC")
@@ -52,14 +53,14 @@ metalcloud-cli user list [flags]
 ### Options inherited from parent commands
 
 ```
-  -k, --api_key string         MetalCloud API key
-  -c, --config string          Config file path
-  -d, --debug                  Set to enable debug logging
-  -e, --endpoint string        MetalCloud API endpoint
-  -f, --format string          Output format. Supported values are 'text','csv','md','json','yaml'. (default "text")
-  -i, --insecure_skip_verify   Set to allow insecure transport
-  -l, --log_file string        Log file path
-  -v, --verbosity string       Log level verbosity (default "INFO")
+  -k, --api_key string                      MetalCloud API token (msat_...), or a legacy API key (<user id>:<key>), which works only until it expires
+  -c, --config string                       Config file path
+  -d, --debug[=true|false]                  Set to enable debug logging
+  -e, --endpoint string                     MetalCloud API endpoint
+  -f, --format string                       Output format. Supported values are 'text','csv','md','json','yaml'. (default "text")
+  -i, --insecure_skip_verify[=true|false]   Set to allow insecure transport
+  -l, --log_file string                     Log file path
+  -v, --verbosity string                    Log level verbosity (default "INFO")
 ```
 
 ### SEE ALSO

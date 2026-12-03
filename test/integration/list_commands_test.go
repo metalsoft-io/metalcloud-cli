@@ -172,30 +172,10 @@ func TestFirmwareBinaryList_Integration(t *testing.T) {
 	assertListCommand(t, "-x", "firmware-binary", "list", "-f", "json")
 }
 
-func TestFirmwarePolicyList_Integration(t *testing.T) {
-	skipIfNoEndpoint(t)
-	stdout, stderr, err := runCLI(t, "-x", "firmware-policy", "list", "-f", "json")
-	if err != nil {
-		if strings.Contains(stderr, "404") {
-			t.Skip("firmware-policy endpoint not available on this deployment")
-		}
-		t.Errorf("firmware-policy list failed: %v\nstdout: %s\nstderr: %s", err, stdout, stderr)
-		return
-	}
-	if !json.Valid([]byte(stdout)) {
-		t.Errorf("stdout is not valid JSON: %s", stdout)
-	}
-}
-
 func TestServerList_Integration(t *testing.T) {
 	skipIfNoEndpoint(t)
 	// ServerList uses raw-body parsing to work around SDK bug — no FetchAllPages, no pagination summary.
 	assertListCommandNoPage(t, "-x", "server", "list", "-f", "json")
-}
-
-func TestServerDefaultCredentialsList_Integration(t *testing.T) {
-	skipIfNoEndpoint(t)
-	assertListCommand(t, "-x", "server-default-credentials", "list", "-f", "json")
 }
 
 func TestServerCleanupPolicyList_Integration(t *testing.T) {
@@ -206,12 +186,6 @@ func TestServerCleanupPolicyList_Integration(t *testing.T) {
 func TestServerRegistrationProfileList_Integration(t *testing.T) {
 	skipIfNoEndpoint(t)
 	assertListCommand(t, "-x", "server-registration-profile", "list", "-f", "json")
-}
-
-func TestCronJobList_Integration(t *testing.T) {
-	skipIfNoEndpoint(t)
-	// CronJobList uses raw-body parsing — no FetchAllPages, no pagination summary.
-	assertListCommandNoPage(t, "-x", "cron-job", "list", "-f", "json")
 }
 
 func TestJobList_Integration(t *testing.T) {
@@ -244,11 +218,6 @@ func TestNetworkDeviceConfigurationTemplateList_Integration(t *testing.T) {
 func TestNetworkDeviceLinkAggregationTemplateList_Integration(t *testing.T) {
 	skipIfNoEndpoint(t)
 	assertListCommand(t, "-x", "network-configuration", "link-aggregation-template", "list", "-f", "json")
-}
-
-func TestNetworkDeviceDefaultSecretsList_Integration(t *testing.T) {
-	skipIfNoEndpoint(t)
-	assertListCommand(t, "-x", "network-device", "default-secrets", "list", "-f", "json")
 }
 
 func TestCustomIsoList_Integration(t *testing.T) {
@@ -445,23 +414,6 @@ func TestLogicalNetworkList_PageWithLimitOver100_Integration(t *testing.T) {
 	assertPaginated(t, "-x", "logical-network", "list", "--page", "2", "--limit", "120", "-f", "json")
 }
 
-func TestServerDefaultCredentialsList_Limit_Integration(t *testing.T) {
-	skipIfNoEndpoint(t)
-	assertPaginated(t, "-x", "server-default-credentials", "list", "--limit", "5", "-f", "json")
-}
-func TestServerDefaultCredentialsList_Page_Integration(t *testing.T) {
-	skipIfNoEndpoint(t)
-	assertPaginated(t, "-x", "server-default-credentials", "list", "--page", "1", "-f", "json")
-}
-func TestServerDefaultCredentialsList_LimitOver100_Integration(t *testing.T) {
-	skipIfNoEndpoint(t)
-	assertPaginated(t, "-x", "server-default-credentials", "list", "--limit", "150", "-f", "json")
-}
-func TestServerDefaultCredentialsList_PageLimit_Integration(t *testing.T) {
-	skipIfNoEndpoint(t)
-	assertPaginated(t, "-x", "server-default-credentials", "list", "--page", "1", "--limit", "5", "-f", "json")
-}
-
 func TestVmTypeList_Limit_Integration(t *testing.T) {
 	skipIfNoEndpoint(t)
 	assertPaginated(t, "-x", "vm-type", "list", "--limit", "5", "-f", "json")
@@ -491,20 +443,6 @@ func TestResourcePoolList_LimitOver100_Integration(t *testing.T) {
 	skipIfNoEndpoint(t)
 	assertPaginated(t, "-x", "resource-pool", "list", "--limit", "150", "-f", "json")
 }
-
-func TestNetworkDeviceDefaultSecretsList_Limit_Integration(t *testing.T) {
-	skipIfNoEndpoint(t)
-	assertPaginated(t, "-x", "network-device", "default-secrets", "list", "--limit", "5", "-f", "json")
-}
-func TestNetworkDeviceDefaultSecretsList_Page_Integration(t *testing.T) {
-	skipIfNoEndpoint(t)
-	assertPaginated(t, "-x", "network-device", "default-secrets", "list", "--page", "1", "-f", "json")
-}
-func TestNetworkDeviceDefaultSecretsList_LimitOver100_Integration(t *testing.T) {
-	skipIfNoEndpoint(t)
-	assertPaginated(t, "-x", "network-device", "default-secrets", "list", "--limit", "150", "-f", "json")
-}
-
 
 // ---------------------------------------------------------------------------
 // VM pool sub-commands: VMs, cluster hosts, cluster host VMs
@@ -830,33 +768,11 @@ func TestFirmwareBinaryList_AllFormats_Integration(t *testing.T) {
 	}
 }
 
-func TestFirmwarePolicyList_AllFormats_Integration(t *testing.T) {
-	skipIfNoEndpoint(t)
-	// Probe once: firmware-policy endpoint is missing on some deployments.
-	if _, stderr, err := runCLI(t, "-x", "firmware-policy", "list", "-f", "json"); err != nil && strings.Contains(stderr, "404") {
-		t.Skip("firmware-policy endpoint not available on this deployment")
-	}
-	for _, fmt := range []string{"json", "csv", "yaml", "text", "md"} {
-		t.Run(fmt, func(t *testing.T) {
-			assertListFormat(t, fmt, "-x", "firmware-policy", "list")
-		})
-	}
-}
-
 func TestServerList_AllFormats_Integration(t *testing.T) {
 	skipIfNoEndpoint(t)
 	for _, fmt := range []string{"json", "csv", "yaml", "text", "md"} {
 		t.Run(fmt, func(t *testing.T) {
 			assertListFormat(t, fmt, "-x", "server", "list")
-		})
-	}
-}
-
-func TestServerDefaultCredentialsList_AllFormats_Integration(t *testing.T) {
-	skipIfNoEndpoint(t)
-	for _, fmt := range []string{"json", "csv", "yaml", "text", "md"} {
-		t.Run(fmt, func(t *testing.T) {
-			assertListFormat(t, fmt, "-x", "server-default-credentials", "list")
 		})
 	}
 }
@@ -875,15 +791,6 @@ func TestServerRegistrationProfileList_AllFormats_Integration(t *testing.T) {
 	for _, fmt := range []string{"json", "csv", "yaml", "text", "md"} {
 		t.Run(fmt, func(t *testing.T) {
 			assertListFormat(t, fmt, "-x", "server-registration-profile", "list")
-		})
-	}
-}
-
-func TestCronJobList_AllFormats_Integration(t *testing.T) {
-	skipIfNoEndpoint(t)
-	for _, fmt := range []string{"json", "csv", "yaml", "text", "md"} {
-		t.Run(fmt, func(t *testing.T) {
-			assertListFormat(t, fmt, "-x", "cron-job", "list")
 		})
 	}
 }
@@ -938,15 +845,6 @@ func TestNetworkDeviceLinkAggregationTemplateList_AllFormats_Integration(t *test
 	for _, fmt := range []string{"json", "csv", "yaml", "text", "md"} {
 		t.Run(fmt, func(t *testing.T) {
 			assertListFormat(t, fmt, "-x", "network-configuration", "link-aggregation-template", "list")
-		})
-	}
-}
-
-func TestNetworkDeviceDefaultSecretsList_AllFormats_Integration(t *testing.T) {
-	skipIfNoEndpoint(t)
-	for _, fmt := range []string{"json", "csv", "yaml", "text", "md"} {
-		t.Run(fmt, func(t *testing.T) {
-			assertListFormat(t, fmt, "-x", "network-device", "default-secrets", "list")
 		})
 	}
 }

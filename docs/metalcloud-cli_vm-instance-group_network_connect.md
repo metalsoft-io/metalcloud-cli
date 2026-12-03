@@ -45,7 +45,7 @@ metalcloud-cli vm-instance-group network connect infrastructure_id_or_label vm_i
 ```
       --access-mode string          Network connection access mode.
       --config-source string        Source of the new network connection configuration. Can be 'pipe' or path to a JSON/YAML file.
-  -h, --help                        help for connect
+  -h, --help[=true|false]           help for connect
       --logical-network-id string   The ID of the logical network to connect to.
       --mtu string                  Network connection MTU.
       --redundancy string           Network connection redundancy mode.
@@ -55,14 +55,14 @@ metalcloud-cli vm-instance-group network connect infrastructure_id_or_label vm_i
 ### Options inherited from parent commands
 
 ```
-  -k, --api_key string         MetalCloud API key
-  -c, --config string          Config file path
-  -d, --debug                  Set to enable debug logging
-  -e, --endpoint string        MetalCloud API endpoint
-  -f, --format string          Output format. Supported values are 'text','csv','md','json','yaml'. (default "text")
-  -i, --insecure_skip_verify   Set to allow insecure transport
-  -l, --log_file string        Log file path
-  -v, --verbosity string       Log level verbosity (default "INFO")
+  -k, --api_key string                      MetalCloud API token (msat_...), or a legacy API key (<user id>:<key>), which works only until it expires
+  -c, --config string                       Config file path
+  -d, --debug[=true|false]                  Set to enable debug logging
+  -e, --endpoint string                     MetalCloud API endpoint
+  -f, --format string                       Output format. Supported values are 'text','csv','md','json','yaml'. (default "text")
+  -i, --insecure_skip_verify[=true|false]   Set to allow insecure transport
+  -l, --log_file string                     Log file path
+  -v, --verbosity string                    Log level verbosity (default "INFO")
 ```
 
 ### SEE ALSO

@@ -37,29 +37,29 @@ metalcloud-cli infrastructure utilization [flags]
 ### Options
 
 ```
-      --end-time time            End time for the report. (default 2026-10-22T17:04:52.459533795+03:00)
-  -h, --help                     help for utilization
-      --infrastructure-id ints   Infrastructure IDs to include in the report.
-      --show-all                 If set, will display all utilizations.
-      --show-drives              If set, will display drive utilizations.
-      --show-instances           If set, will display instance utilizations.
-      --show-subnets             If set, will display subnet utilizations.
-      --site-id ints             Site IDs to include in the report.
-      --start-time time          Start time for the report. (default 2026-10-22T17:04:52.459482522+03:00)
-      --user-id int              ID of the user to include in the report.
+      --end-time time                 End time for the report. (default 2026-12-03T12:14:27.751183109+02:00)
+  -h, --help[=true|false]             help for utilization
+      --infrastructure-id ints        Infrastructure IDs to include in the report.
+      --show-all[=true|false]         If set, will display all utilizations.
+      --show-drives[=true|false]      If set, will display drive utilizations.
+      --show-instances[=true|false]   If set, will display instance utilizations.
+      --show-subnets[=true|false]     If set, will display subnet utilizations.
+      --site-id ints                  Site IDs to include in the report.
+      --start-time time               Start time for the report. (default 2026-12-03T12:14:27.751057984+02:00)
+      --user-id int                   ID of the user to include in the report.
 ```
 
 ### Options inherited from parent commands
 
 ```
-  -k, --api_key string         MetalCloud API key
-  -c, --config string          Config file path
-  -d, --debug                  Set to enable debug logging
-  -e, --endpoint string        MetalCloud API endpoint
-  -f, --format string          Output format. Supported values are 'text','csv','md','json','yaml'. (default "text")
-  -i, --insecure_skip_verify   Set to allow insecure transport
-  -l, --log_file string        Log file path
-  -v, --verbosity string       Log level verbosity (default "INFO")
+  -k, --api_key string                      MetalCloud API token (msat_...), or a legacy API key (<user id>:<key>), which works only until it expires
+  -c, --config string                       Config file path
+  -d, --debug[=true|false]                  Set to enable debug logging
+  -e, --endpoint string                     MetalCloud API endpoint
+  -f, --format string                       Output format. Supported values are 'text','csv','md','json','yaml'. (default "text")
+  -i, --insecure_skip_verify[=true|false]   Set to allow insecure transport
+  -l, --log_file string                     Log file path
+  -v, --verbosity string                    Log level verbosity (default "INFO")
 ```
 
 ### SEE ALSO

@@ -57,7 +57,7 @@ metalcloud-cli job list [flags]
       --filter-job-group-id strings   Filter by job group ID.
       --filter-job-id strings         Filter by job ID.
       --filter-status strings         Filter by job status.
-  -h, --help                          help for list
+  -h, --help[=true|false]             help for list
       --limit int                     Number of records per page (default: return all records).
       --page int                      Page number to retrieve (default: return all records).
       --sort-by strings               Sort by fields (e.g., jobId:ASC, status:DESC).
@@ -66,14 +66,14 @@ metalcloud-cli job list [flags]
 ### Options inherited from parent commands
 
 ```
-  -k, --api_key string         MetalCloud API key
-  -c, --config string          Config file path
-  -d, --debug                  Set to enable debug logging
-  -e, --endpoint string        MetalCloud API endpoint
-  -f, --format string          Output format. Supported values are 'text','csv','md','json','yaml'. (default "text")
-  -i, --insecure_skip_verify   Set to allow insecure transport
-  -l, --log_file string        Log file path
-  -v, --verbosity string       Log level verbosity (default "INFO")
+  -k, --api_key string                      MetalCloud API token (msat_...), or a legacy API key (<user id>:<key>), which works only until it expires
+  -c, --config string                       Config file path
+  -d, --debug[=true|false]                  Set to enable debug logging
+  -e, --endpoint string                     MetalCloud API endpoint
+  -f, --format string                       Output format. Supported values are 'text','csv','md','json','yaml'. (default "text")
+  -i, --insecure_skip_verify[=true|false]   Set to allow insecure transport
+  -l, --log_file string                     Log file path
+  -v, --verbosity string                    Log level verbosity (default "INFO")
 ```
 
 ### SEE ALSO

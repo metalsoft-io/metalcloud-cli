@@ -209,7 +209,7 @@ func usrUserInfoFixture(id int) map[string]interface{} {
 	return map[string]interface{}{
 		"id": id, "revision": 1, "displayName": "Example User",
 		"email": "user@example.com", "emailStatus": "active",
-		"language": "en", "accessLevel": "user", "isArchived": false,
+		"language": "en", "accessLevel": "user", "isArchived": false, "provider": "built-in",
 		"lastLoginTimestamp": "2024-01-01T00:00:00Z",
 		"createdTimestamp":   "2024-01-01T00:00:00Z",
 	}
@@ -321,7 +321,7 @@ func TestUserDelegateChildren(t *testing.T) {
 
 func TestUserDelegateAdd(t *testing.T) {
 	srv := httptest.NewServer(newMux(allPerms, func(mux *http.ServeMux) {
-		mux.HandleFunc("/api/v2/users/1/actions/add-delegate/2", func(w http.ResponseWriter, r *http.Request) {
+		mux.HandleFunc("/api/v2/users/1/actions/add-delegate", func(w http.ResponseWriter, r *http.Request) {
 			jsonResponse(w, http.StatusOK, userListFixture(1))
 		})
 	}))
@@ -444,39 +444,6 @@ func TestUserPermissions(t *testing.T) {
 	}
 }
 
-func TestUserChangePassword(t *testing.T) {
-	gotBody := ""
-	gotIfMatch := ""
-	srv := httptest.NewServer(newMux(allPerms, func(mux *http.ServeMux) {
-		mux.HandleFunc("/api/v2/users/1", func(w http.ResponseWriter, r *http.Request) {
-			jsonResponse(w, http.StatusOK, userListFixture(1))
-		})
-		mux.HandleFunc("/api/v2/user/actions/change-password", func(w http.ResponseWriter, r *http.Request) {
-			body, _ := io.ReadAll(r.Body)
-			gotBody = string(body)
-			gotIfMatch = r.Header.Get("If-Match")
-			jsonResponse(w, http.StatusOK, userListFixture(1))
-		})
-	}))
-	defer srv.Close()
-
-	if _, err := runCLI(t, srv, "user", "change-password", "--current-password", "old", "--new-password", "new"); err != nil {
-		t.Fatalf("expected no error, got: %v", err)
-	}
-	if !strings.Contains(gotBody, "newPassword") || !strings.Contains(gotBody, "oldPassword") {
-		t.Errorf("expected both passwords in the body, got %q", gotBody)
-	}
-	if gotIfMatch != "1" {
-		t.Errorf("expected If-Match 1, got %q", gotIfMatch)
-	}
-}
-
-func TestUserChangePassword_RequiresFlags(t *testing.T) {
-	if _, err := runCLI(t, nil, "user", "change-password"); err == nil {
-		t.Fatal("expected error when neither --new-password nor --config-source is given")
-	}
-}
-
 func TestUserInitiatePasswordReset(t *testing.T) {
 	gotBody := ""
 	srv := httptest.NewServer(newMux(allPerms, func(mux *http.ServeMux) {
@@ -493,40 +460,6 @@ func TestUserInitiatePasswordReset(t *testing.T) {
 	}
 	if !strings.Contains(gotBody, "user@example.com") {
 		t.Errorf("expected the e-mail address in the body, got %q", gotBody)
-	}
-}
-
-func TestUserInitiateEmailChange(t *testing.T) {
-	srv := httptest.NewServer(newMux(allPerms, func(mux *http.ServeMux) {
-		mux.HandleFunc("/api/v2/user/actions/initiate-email-change", func(w http.ResponseWriter, r *http.Request) {
-			jsonResponse(w, http.StatusOK, userListFixture(1))
-		})
-	}))
-	defer srv.Close()
-
-	if _, err := runCLI(t, srv, "user", "initiate-email-change", "--email", "new@example.com"); err != nil {
-		t.Fatalf("expected no error, got: %v", err)
-	}
-}
-
-func TestUserRegenerateJwtSalt(t *testing.T) {
-	gotIfMatch := ""
-	srv := httptest.NewServer(newMux(allPerms, func(mux *http.ServeMux) {
-		mux.HandleFunc("/api/v2/users/1", func(w http.ResponseWriter, r *http.Request) {
-			jsonResponse(w, http.StatusOK, userListFixture(1))
-		})
-		mux.HandleFunc("/api/v2/user/actions/regenerate-jwt-salt", func(w http.ResponseWriter, r *http.Request) {
-			gotIfMatch = r.Header.Get("If-Match")
-			jsonResponse(w, http.StatusOK, userListFixture(1))
-		})
-	}))
-	defer srv.Close()
-
-	if _, err := runCLI(t, srv, "user", "regenerate-jwt-salt"); err != nil {
-		t.Fatalf("expected no error, got: %v", err)
-	}
-	if gotIfMatch != "1" {
-		t.Errorf("expected If-Match 1, got %q", gotIfMatch)
 	}
 }
 
@@ -569,5 +502,49 @@ func TestUserResetPassword(t *testing.T) {
 func TestUserResetPassword_RequiresToken(t *testing.T) {
 	if _, err := runCLI(t, nil, "user", "reset-password"); err == nil {
 		t.Fatal("expected error when --token is missing")
+	}
+}
+
+func TestUserCreateServiceAccountSubject(t *testing.T) {
+	var body map[string]interface{}
+	srv := httptest.NewServer(newMux(allPerms, func(mux *http.ServeMux) {
+		mux.HandleFunc("/api/v2/users", func(w http.ResponseWriter, r *http.Request) {
+			_ = json.NewDecoder(r.Body).Decode(&body)
+			w.Header().Set("Content-Type", "application/json")
+			_ = json.NewEncoder(w).Encode(userListFixture(2))
+		})
+	}))
+	defer srv.Close()
+
+	// no --password: a service account has none
+	_, err := runCLI(t, srv, "user", "create", "--email", "sa@example.com", "--service-account-subject", "client-1")
+	if err != nil {
+		t.Fatalf("unexpected error: %v", err)
+	}
+	if body["serviceAccountSubject"] != "client-1" || body["email"] != "sa@example.com" {
+		t.Errorf("body = %v", body)
+	}
+	if _, has := body["password"]; has {
+		t.Errorf("body carries a password: %v", body)
+	}
+}
+
+func TestUserCreateServiceAccountSubjectRefusesAPassword(t *testing.T) {
+	srv := httptest.NewServer(newMux(allPerms, nil))
+	defer srv.Close()
+
+	_, err := runCLI(t, srv, "user", "create", "--email", "sa@example.com", "--password", "x", "--service-account-subject", "client-1")
+	if err == nil {
+		t.Fatal("expected an error for --password with --service-account-subject")
+	}
+}
+
+func TestUserCreateStillNeedsAPasswordWithoutASubject(t *testing.T) {
+	srv := httptest.NewServer(newMux(allPerms, nil))
+	defer srv.Close()
+
+	_, err := runCLI(t, srv, "user", "create", "--email", "a@example.com")
+	if err == nil {
+		t.Fatal("expected an error for --email without --password or --service-account-subject")
 	}
 }

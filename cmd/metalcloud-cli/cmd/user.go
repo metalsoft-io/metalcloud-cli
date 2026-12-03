@@ -2,7 +2,9 @@ package cmd
 
 import (
 	"encoding/json"
+	"errors"
 	"fmt"
+	"strings"
 
 	"github.com/metalsoft-io/metalcloud-cli/cmd/metalcloud-cli/system"
 	"github.com/metalsoft-io/metalcloud-cli/internal/user"
@@ -32,10 +34,8 @@ var (
 		accessLevel            string
 		emailVerified          bool
 		createWithAccount      bool
-		twoFAToken             string
+		serviceAccountSubject  string
 		redirectUrl            string
-		newPassword            string
-		currentPassword        string
 		callbackToken          string
 	}{}
 
@@ -68,8 +68,8 @@ can be sorted and searched through.
 Filters:
   --archived              Return only archived users
   --filter-id             Filter by specific user ID
-  --filter-display-name   Filter by user display name (partial matches)
-  --filter-email          Filter by email address (partial matches)
+  --filter-display-name   Filter by a whole display name (case-insensitive)
+  --filter-email          Filter by a whole email address (case-insensitive)
   --filter-account-id     Filter by account ID
   --filter-infrastructure-id Filter by default infrastructure ID
 
@@ -81,7 +81,8 @@ Search and Sort:
 Examples:
   metalcloud-cli user list
   metalcloud-cli user list --archived
-  metalcloud-cli user list --filter-email "@company.com"
+  metalcloud-cli user list --filter-email "jane.doe@company.com"
+  metalcloud-cli user list --search "@company.com" --search-by email
   metalcloud-cli user list --search "john" --search-by "displayName,email"
   metalcloud-cli user list --sort-by "createdTimestamp:DESC"`,
 		SilenceUsage: true,
@@ -138,7 +139,7 @@ account can be created automatically.
 
 Required Flags (when not using --config-source):
   --email                 User's email address (required, used as login)
-  --password              User's password (required for CLI creation)
+  --password              User's password (required for CLI creation, except for a service account)
 
 Optional Flags:
   --config-source         Source of user configuration (JSON file path or 'pipe')
@@ -147,9 +148,14 @@ Optional Flags:
   --email-verified        Mark user email as verified (default: false)
   --account-id            Associate user with existing account ID
   --create-with-account   Create a new account for the user (mutually exclusive with --account-id)
+  --service-account-subject
+                          Create a service account instead of a person: the subject (sub) that the
+                          service account's tokens carry at your OIDC provider. A service account has
+                          no password and signs in only with a provider token; see 'login --help'.
 
 Dependencies:
-  - --email and --password are required together when not using --config-source
+  - --email and --password must be given together for a person (a service account has no password)
+  - --service-account-subject needs --email and excludes --password and --config-source
   - --config-source is mutually exclusive with --email
   - --account-id and --create-with-account are mutually exclusive
 
@@ -171,6 +177,9 @@ Configuration File Format (JSON):
   # Create user with new account
   metalcloud-cli user create --email admin@company.com --password admin123 --access-level admin --create-with-account
   
+  # Create a service account for an OIDC client
+  metalcloud-cli user create --email robot@company.com --service-account-subject client-1 --access-level user
+
   # Create user from JSON file
   metalcloud-cli user create --config-source user1.json
   
@@ -179,6 +188,11 @@ Configuration File Format (JSON):
 		SilenceUsage: true,
 		Annotations:  map[string]string{system.REQUIRED_PERMISSION: system.PERMISSION_USERS_WRITE},
 		RunE: func(cmd *cobra.Command, args []string) error {
+			// --email and --password go together, except for a service account, which has no password
+			if !cmd.Flags().Changed("service-account-subject") && (userFlags.email != "") != (userFlags.password != "") {
+				return errors.New("--email and --password must be given together, unless --service-account-subject is given")
+			}
+
 			// If config source is provided, use it
 			if userFlags.configSource != "" {
 				config, err := utils.ReadConfigFromPipeOrFile(userFlags.configSource)
@@ -190,8 +204,23 @@ Configuration File Format (JSON):
 
 			// Otherwise build config from command line parameters
 			userConfig := sdk.CreateUser{
-				Email:    userFlags.email,
-				Password: sdk.PtrString(userFlags.password),
+				Email: userFlags.email,
+			}
+
+			if cmd.Flags().Changed("service-account-subject") {
+				// The SDK's CreateUser has no field for the subject: it goes through AdditionalProperties.
+				// A service account has no password.
+				if strings.TrimSpace(userFlags.serviceAccountSubject) == "" {
+					return errors.New("--service-account-subject must not be empty")
+				}
+				if userFlags.email == "" {
+					return errors.New("--email is required with --service-account-subject")
+				}
+				userConfig.AdditionalProperties = map[string]interface{}{
+					"serviceAccountSubject": userFlags.serviceAccountSubject,
+				}
+			} else {
+				userConfig.Password = sdk.PtrString(userFlags.password)
 			}
 
 			if cmd.Flags().Changed("email-verified") {
@@ -544,79 +573,6 @@ Examples:
 		},
 	}
 
-	userApiKeyGetCmd = &cobra.Command{
-		Use:   "api-key",
-		Short: "Get the current user's API key",
-		Long: `Retrieve the API key for the currently authenticated user.
-
-Examples:
-  metalcloud-cli user api-key`,
-		SilenceUsage: true,
-		Annotations:  map[string]string{system.REQUIRED_PERMISSION: system.PERMISSION_USERS_READ},
-		Args:         cobra.NoArgs,
-		RunE: func(cmd *cobra.Command, args []string) error {
-			return user.GetApiKey(cmd.Context())
-		},
-	}
-
-	userApiKeyRegenerateCmd = &cobra.Command{
-		Use:   "api-key-regenerate",
-		Short: "Regenerate the current user's API key",
-		Long: `Regenerate the API key for the currently authenticated user.
-
-WARNING: This will invalidate your current API key. You will need to update
-any scripts or configurations that use the old key.
-
-Examples:
-  metalcloud-cli user api-key-regenerate`,
-		SilenceUsage: true,
-		Annotations:  map[string]string{system.REQUIRED_PERMISSION: system.PERMISSION_USERS_WRITE},
-		Args:         cobra.NoArgs,
-		RunE: func(cmd *cobra.Command, args []string) error {
-			return user.RegenerateApiKey(cmd.Context())
-		},
-	}
-
-	user2FAEnableCmd = &cobra.Command{
-		Use:   "2fa-enable",
-		Short: "Enable two-factor authentication",
-		Long: `Enable two-factor authentication for the current user.
-
-You must first generate a 2FA secret using 'user 2fa-generate-secret', configure
-your authenticator app, then provide the TOTP token to verify and enable 2FA.
-
-Required Flags:
-  --token string    The TOTP code from your authenticator app
-
-Examples:
-  # First generate the secret
-  metalcloud-cli user 2fa-generate-secret
-
-  # Then enable 2FA with the token from your authenticator app
-  metalcloud-cli user 2fa-enable --token 123456`,
-		SilenceUsage: true,
-		Annotations:  map[string]string{system.REQUIRED_PERMISSION: system.PERMISSION_USERS_WRITE},
-		Args:         cobra.NoArgs,
-		RunE: func(cmd *cobra.Command, args []string) error {
-			return user.Enable2FA(cmd.Context(), userFlags.twoFAToken)
-		},
-	}
-
-	user2FADisableCmd = &cobra.Command{
-		Use:   "2fa-disable",
-		Short: "Disable two-factor authentication",
-		Long: `Disable two-factor authentication for the current user.
-
-Examples:
-  metalcloud-cli user 2fa-disable`,
-		SilenceUsage: true,
-		Annotations:  map[string]string{system.REQUIRED_PERMISSION: system.PERMISSION_USERS_WRITE},
-		Args:         cobra.NoArgs,
-		RunE: func(cmd *cobra.Command, args []string) error {
-			return user.Disable2FA(cmd.Context())
-		},
-	}
-
 	userSetPasswordCmd = &cobra.Command{
 		Use:   "set-password user_id",
 		Short: "Set the password for a user (admin only)",
@@ -635,24 +591,6 @@ Examples:
 		Args:         cobra.ExactArgs(1),
 		RunE: func(cmd *cobra.Command, args []string) error {
 			return user.SetPassword(cmd.Context(), args[0], userFlags.password)
-		},
-	}
-
-	user2FAGenerateSecretCmd = &cobra.Command{
-		Use:   "2fa-generate-secret",
-		Short: "Generate a new 2FA secret for setting up an authenticator app",
-		Long: `Generate a new two-factor authentication secret and QR code.
-
-Use the generated secret or QR code to configure your authenticator app (e.g., Google
-Authenticator, Authy), then call 'user 2fa-enable --token <code>' to activate 2FA.
-
-Examples:
-  metalcloud-cli user 2fa-generate-secret`,
-		SilenceUsage: true,
-		Annotations:  map[string]string{system.REQUIRED_PERMISSION: system.PERMISSION_USERS_READ},
-		Args:         cobra.NoArgs,
-		RunE: func(cmd *cobra.Command, args []string) error {
-			return user.GenerateUser2FASecret(cmd.Context())
 		},
 	}
 
@@ -962,60 +900,6 @@ Examples:
 		},
 	}
 
-	userChangePasswordCmd = &cobra.Command{
-		Use:     "change-password",
-		Aliases: []string{"password-change"},
-		Short:   "Change the password of the current user",
-		Long: `Change the password of the user owning the API key in use.
-
-The new password can be supplied through flags or through a JSON/YAML payload. The
-current password is required unless the platform policy allows changing it without.
-
-Required Flags (when not using --config-source):
-  --new-password          The new password
-
-Optional Flags:
-  --current-password      The password currently in use
-  --config-source         Source of the password change payload (JSON/YAML file or 'pipe')
-
-Configuration File Format (JSON):
-  {
-    "newPassword": "newSecret123",
-    "oldPassword": "oldSecret123"
-  }
-
-Examples:
-  metalcloud-cli user change-password --current-password oldSecret123 --new-password newSecret123
-  echo '{"newPassword":"newSecret123","oldPassword":"oldSecret123"}' | metalcloud-cli user change-password --config-source pipe`,
-		SilenceUsage: true,
-		Annotations:  map[string]string{system.REQUIRED_PERMISSION: system.PERMISSION_USERS_WRITE},
-		Args:         cobra.NoArgs,
-		RunE: func(cmd *cobra.Command, args []string) error {
-			if userFlags.configSource != "" {
-				config, err := utils.ReadConfigFromPipeOrFile(userFlags.configSource)
-				if err != nil {
-					return err
-				}
-
-				return user.ChangePassword(cmd.Context(), config)
-			}
-
-			passwordUpdate := sdk.UserUpdatePassword{
-				NewPassword: userFlags.newPassword,
-			}
-			if userFlags.currentPassword != "" {
-				passwordUpdate.OldPassword = sdk.PtrString(userFlags.currentPassword)
-			}
-
-			configBytes, err := json.Marshal(passwordUpdate)
-			if err != nil {
-				return fmt.Errorf("could not marshal password change payload: %s", err)
-			}
-
-			return user.ChangePassword(cmd.Context(), configBytes)
-		},
-	}
-
 	userInitiatePasswordResetCmd = &cobra.Command{
 		Use:     "initiate-password-reset",
 		Aliases: []string{"password-reset"},
@@ -1041,58 +925,17 @@ Examples:
 		},
 	}
 
-	userInitiateEmailChangeCmd = &cobra.Command{
-		Use:     "initiate-email-change",
-		Aliases: []string{"email-change"},
-		Short:   "Start changing the e-mail address of the current user",
-		Long: `Start the e-mail address change flow for the user owning the API key in use.
-
-A verification message is sent to the new address; the change takes effect only after
-the link in that message is followed.
-
-Required Flags:
-  --email                 The new e-mail address
-
-Optional Flags:
-  --redirect-url          URL the user is redirected to after verifying the address
-
-Examples:
-  metalcloud-cli user initiate-email-change --email new.address@company.com`,
-		SilenceUsage: true,
-		Annotations:  map[string]string{system.REQUIRED_PERMISSION: system.PERMISSION_USERS_WRITE},
-		Args:         cobra.NoArgs,
-		RunE: func(cmd *cobra.Command, args []string) error {
-			return user.InitiateEmailChange(cmd.Context(), userFlags.email, userFlags.redirectUrl)
-		},
-	}
-
-	userRegenerateJwtSaltCmd = &cobra.Command{
-		Use:     "regenerate-jwt-salt",
-		Aliases: []string{"jwt-salt-regenerate"},
-		Short:   "Regenerate the JWT salt of the current user",
-		Long: `Regenerate the JWT salt of the user owning the API key in use.
-
-WARNING: this invalidates every session and token issued so far for this user, on
-every device and in every browser. You will have to log in again.
-
-Examples:
-  metalcloud-cli user regenerate-jwt-salt`,
-		SilenceUsage: true,
-		Annotations:  map[string]string{system.REQUIRED_PERMISSION: system.PERMISSION_USERS_WRITE},
-		Args:         cobra.NoArgs,
-		RunE: func(cmd *cobra.Command, args []string) error {
-			return user.RegenerateJwtSalt(cmd.Context())
-		},
-	}
-
 	userPermissionsCmd = &cobra.Command{
 		Use:     "permissions",
 		Aliases: []string{"my-permissions"},
 		Short:   "List the permissions of the current user",
-		Long: `List the permissions of the user owning the API key in use.
+		Long: `List the permissions of the roles assigned to the user the command runs as: the owner
+of the API token in use, or the user signed in with 'login'.
 
-The permissions come from the roles assigned to the user and determine which API
-operations, and therefore which CLI commands, are available.
+The list is the same whatever the credential allows, and the credential can allow less:
+an API token with the Account scope or other restrictions is refused operations that these
+permissions cover (403 Forbidden), and a session signed in with 'login' is refused a few
+account-security operations, such as managing API tokens.
 
 Examples:
   metalcloud-cli user permissions
@@ -1136,8 +979,8 @@ Examples:
 The token is the value of the 'token' query parameter of the password reset link that
 the platform sent by e-mail. The API exposes no password parameter on this endpoint:
 it only validates the token and redirects to the page where the new password is
-chosen. Use 'user change-password' to set a password from the CLI, or
-'user set-password' to set the password of another user as an administrator.
+chosen. Change your own password in the UI, or use 'user set-password' to set
+the password of another user as an administrator.
 
 Required Flags:
   --token                 The password reset token
@@ -1159,8 +1002,8 @@ func init() {
 	userCmd.AddCommand(userListCmd)
 	userListCmd.Flags().BoolVar(&userFlags.archived, "archived", false, "Return only archived users.")
 	userListCmd.Flags().StringVar(&userFlags.filterId, "filter-id", "", "Filter by user ID.")
-	userListCmd.Flags().StringVar(&userFlags.filterDisplayName, "filter-display-name", "", "Filter by display name.")
-	userListCmd.Flags().StringVar(&userFlags.filterEmail, "filter-email", "", "Filter by email.")
+	userListCmd.Flags().StringVar(&userFlags.filterDisplayName, "filter-display-name", "", "Filter by a whole display name (case-insensitive).")
+	userListCmd.Flags().StringVar(&userFlags.filterEmail, "filter-email", "", "Filter by a whole email address (case-insensitive).")
 	userListCmd.Flags().StringVar(&userFlags.filterAccountId, "filter-account-id", "", "Filter by account ID.")
 	userListCmd.Flags().StringVar(&userFlags.filterInfrastructureId, "filter-infrastructure-id", "", "Filter by default infrastructure ID.")
 	userListCmd.Flags().StringVar(&userFlags.sortBy, "sort-by", "id:ASC", "Sort by field (e.g., 'id:ASC').")
@@ -1181,10 +1024,12 @@ func init() {
 	userCreateCmd.Flags().StringVar(&userFlags.accessLevel, "access-level", "", "Access level (e.g., 'admin', 'user')")
 	userCreateCmd.Flags().IntVar(&userFlags.accountId, "account-id", 0, "Account ID to associate the user with")
 	userCreateCmd.Flags().BoolVar(&userFlags.createWithAccount, "create-with-account", false, "Create new account for the user")
+	userCreateCmd.Flags().StringVar(&userFlags.serviceAccountSubject, "service-account-subject", "", "Create a service account whose provider tokens carry this subject (sub); it has no password")
 
 	// Mark required fields that are mutually exclusive with config-source
 	userCreateCmd.MarkFlagsMutuallyExclusive("config-source", "email")
-	userCreateCmd.MarkFlagsRequiredTogether("email", "password")
+	userCreateCmd.MarkFlagsMutuallyExclusive("password", "service-account-subject")
+	userCreateCmd.MarkFlagsMutuallyExclusive("config-source", "service-account-subject")
 	userCreateCmd.MarkFlagsMutuallyExclusive("account-id", "create-with-account")
 
 	// User create bulk
@@ -1261,27 +1106,12 @@ func init() {
 	userCmd.AddCommand(userDeleteCmd)
 
 	// Self-service: password
-	userCmd.AddCommand(userChangePasswordCmd)
-	userChangePasswordCmd.Flags().StringVar(&userFlags.newPassword, "new-password", "", "The new password of the current user.")
-	userChangePasswordCmd.Flags().StringVar(&userFlags.currentPassword, "current-password", "", "The password currently in use.")
-	userChangePasswordCmd.Flags().StringVar(&userFlags.configSource, "config-source", "", "Source of the password change payload. Can be 'pipe' or path to a JSON/YAML file.")
-	userChangePasswordCmd.MarkFlagsOneRequired("new-password", "config-source")
-	userChangePasswordCmd.MarkFlagsMutuallyExclusive("new-password", "config-source")
-	userChangePasswordCmd.MarkFlagsMutuallyExclusive("current-password", "config-source")
-
 	userCmd.AddCommand(userInitiatePasswordResetCmd)
 	userInitiatePasswordResetCmd.Flags().StringVar(&userFlags.email, "email", "", "The e-mail address of the account to reset.")
 	userInitiatePasswordResetCmd.Flags().StringVar(&userFlags.redirectUrl, "redirect-url", "", "URL the user is redirected to after resetting the password.")
 	userInitiatePasswordResetCmd.MarkFlagRequired("email")
 
-	// Self-service: e-mail address
-	userCmd.AddCommand(userInitiateEmailChangeCmd)
-	userInitiateEmailChangeCmd.Flags().StringVar(&userFlags.email, "email", "", "The new e-mail address of the current user.")
-	userInitiateEmailChangeCmd.Flags().StringVar(&userFlags.redirectUrl, "redirect-url", "", "URL the user is redirected to after verifying the e-mail address.")
-	userInitiateEmailChangeCmd.MarkFlagRequired("email")
-
-	// Self-service: sessions and permissions
-	userCmd.AddCommand(userRegenerateJwtSaltCmd)
+	// Self-service: permissions
 	userCmd.AddCommand(userPermissionsCmd)
 
 	// Self-service: e-mail verification and password reset callbacks
@@ -1292,15 +1122,4 @@ func init() {
 	userCmd.AddCommand(userResetPasswordCmd)
 	userResetPasswordCmd.Flags().StringVar(&userFlags.callbackToken, "token", "", "The password reset token.")
 	userResetPasswordCmd.MarkFlagRequired("token")
-
-	// Self-service: API key
-	userCmd.AddCommand(userApiKeyGetCmd)
-	userCmd.AddCommand(userApiKeyRegenerateCmd)
-
-	// Self-service: 2FA
-	userCmd.AddCommand(user2FAEnableCmd)
-	user2FAEnableCmd.Flags().StringVar(&userFlags.twoFAToken, "token", "", "The TOTP code from your authenticator app.")
-	user2FAEnableCmd.MarkFlagRequired("token")
-	userCmd.AddCommand(user2FADisableCmd)
-	userCmd.AddCommand(user2FAGenerateSecretCmd)
 }

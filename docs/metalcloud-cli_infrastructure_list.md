@@ -35,23 +35,23 @@ metalcloud-cli infrastructure list [flags...] [flags]
 ### Options
 
 ```
-  -h, --help           help for list
-      --show-all       If set will return all infrastructures.
-      --show-deleted   If set will also return deleted infrastructures.
-      --show-ordered   If set will also return ordered (created but not deployed) infrastructures.
+  -h, --help[=true|false]           help for list
+      --show-all[=true|false]       If set will return all infrastructures.
+      --show-deleted[=true|false]   If set will also return deleted infrastructures.
+      --show-ordered[=true|false]   If set will also return ordered (created but not deployed) infrastructures.
 ```
 
 ### Options inherited from parent commands
 
 ```
-  -k, --api_key string         MetalCloud API key
-  -c, --config string          Config file path
-  -d, --debug                  Set to enable debug logging
-  -e, --endpoint string        MetalCloud API endpoint
-  -f, --format string          Output format. Supported values are 'text','csv','md','json','yaml'. (default "text")
-  -i, --insecure_skip_verify   Set to allow insecure transport
-  -l, --log_file string        Log file path
-  -v, --verbosity string       Log level verbosity (default "INFO")
+  -k, --api_key string                      MetalCloud API token (msat_...), or a legacy API key (<user id>:<key>), which works only until it expires
+  -c, --config string                       Config file path
+  -d, --debug[=true|false]                  Set to enable debug logging
+  -e, --endpoint string                     MetalCloud API endpoint
+  -f, --format string                       Output format. Supported values are 'text','csv','md','json','yaml'. (default "text")
+  -i, --insecure_skip_verify[=true|false]   Set to allow insecure transport
+  -l, --log_file string                     Log file path
+  -v, --verbosity string                    Log level verbosity (default "INFO")
 ```
 
 ### SEE ALSO

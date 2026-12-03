@@ -40,13 +40,29 @@ var (
 		listPage                             int
 		listLimit                            int
 
-		siteId            int
-		managementAddress string
-		username          string
-		password          string
-		serialNumber      string
-		model             string
-		vendor            string
+		siteId                int
+		managementAddress     string
+		username              string
+		password              string
+		serialNumber          string
+		model                 string
+		vendor                string
+		serverStatus          string
+		serverUuid            string
+		bmcMacAddress         string
+		registrationProfileId int
+		rackName              string
+		rackPositionLower     string
+		rackPositionUpper     string
+		inventoryId           string
+
+		// update-ipmi-credentials
+		ipmiHost           string
+		ipmiUpdateOnServer bool
+
+		// replace
+		replacementServerId string
+		acceptDowngrade     bool
 
 		// snapshots
 		snapshotKind string
@@ -93,6 +109,18 @@ var (
 		// firmware schedule-upgrade-batch
 		firmwareBatchScheduleTimestamp    string
 		firmwareBatchConfirmationRequired bool
+
+		// firmware components
+		firmwareComponentClass     []string
+		firmwareComponentBaseboard []string
+
+		// firmware generate-audit
+		firmwareIncludePreflight bool
+
+		// firmware search-dry-run
+		firmwareDryRunBaselineId  int64
+		firmwareDryRunCatalogIds  []int64
+		firmwareDryRunAllVersions bool
 	}{}
 
 	serverCmd = &cobra.Command{
@@ -107,8 +135,10 @@ managed individually or in bulk operations.
 
 Available command categories:
   - Basic operations: list, get, register, update, delete
+  - Planned servers: register --status planned, register-planned, set-registration-ready
   - Power management: power (on, off, reset, cycle, soft, status)
   - Maintenance: re-register, factory-reset, archive
+  - Replacement: replacement-candidates, replace, cleanup
   - Security: update-ipmi-credentials, enable-snmp, enable-syslog
   - Remote access: vnc-info, console-info
   - Firmware: firmware subcommands for component management and upgrades
@@ -262,50 +292,71 @@ Examples:
 
 	serverRegisterCmd = &cobra.Command{
 		Use:     "register",
-		Aliases: []string{"new"},
-		Short:   "Register a new server in MetalSoft",
-		Long: `Register a new server in MetalSoft.
+		Aliases: []string{"new", "create"},
+		Short:   "Create a server record and optionally register it",
+		Long: `Create a server record in MetalSoft and optionally start its registration.
 
-You can provide the server configuration either via command-line flags or by specifying a configuration source using the --config-source flag. 
-The configuration source can be a path to a JSON file or 'pipe' to read from standard input.
+The --status flag controls what happens after the record is created:
+  registering            (default) Start the registration right away. The BMC must be
+                         reachable, so --management-address and the BMC credentials
+                         are normally needed.
+  planned                Only record the server, for example ahead of its delivery.
+                         Only --site-id and --serial-number are required; all other
+                         details (BMC address, credentials, rack, inventory) are optional
+                         and can be filled in later with "server update". Start the
+                         registration later with "server register-planned".
+  registration_ready     Record the server as ready to be registered, for example
+                         when it is to be picked up by ZTP/DHCP discovery.
 
-If --config-source is not provided, you must specify at least --site-id and --management-address, along with any other relevant server details such as --username, --password, --serial-number, --model, and --vendor.
-
-Flag Dependencies:
-  --config-source and --site-id are mutually exclusive
-  --site-id and --management-address must be used together when not using --config-source
+You can provide the server configuration either via command-line flags or with
+--config-source (a JSON/YAML file path or 'pipe'). Run
+"metalcloud-cli server config-example register" for an example.
 
 Required Flags (when not using --config-source):
-  --site-id              Site ID where the server is located
-  --management-address   IPMI/BMC management IP address
+  --site-id                Site ID where the server is located
+  --serial-number          Server serial number
 
 Optional Flags:
-  --config-source        Source of server configuration (JSON file path or 'pipe')
-  --username            IPMI/BMC username
-  --password            IPMI/BMC password
-  --serial-number       Server serial number
-  --model               Server model
-  --vendor              Server vendor
+  --config-source          Source of server configuration (file path or 'pipe')
+  --status                 Initial status: registering (default), planned, registration_ready
+  --management-address     BMC management IP address
+  --username               BMC username
+  --password               BMC password
+  --model                  Server model
+  --vendor                 Server vendor
+  --uuid                   Server UUID
+  --bmc-mac                BMC MAC address
+  --registration-profile-id  Registration profile to use
+  --rack-name              Rack name
+  --rack-position-lower    Rack position lower unit
+  --rack-position-upper    Rack position upper unit
+  --inventory-id           Inventory ID
+
+The rack and inventory details are not accepted when the server is created, so they
+are applied with an update of the new server right after it is created.
 
 Examples:
-  # Register using command line flags
-  metalcloud-cli server register --site-id 1 --management-address 10.0.0.1 --username admin --password secret
+  # Create and register a server right away
+  metalcloud-cli server register --site-id 1 --serial-number ABC123 --management-address 10.0.0.1 --username admin --password secret
 
-  # Register with additional server details
-  metalcloud-cli server register --site-id 1 --management-address 10.0.0.1 --username admin --password secret --serial-number ABC123 --model PowerEdge --vendor Dell
+  # Record a planned server with only its serial number
+  metalcloud-cli server register --site-id 1 --serial-number ABC123 --status planned
 
-  # Register using JSON configuration file
+  # Record a planned server with its BMC defaults and rack position
+  metalcloud-cli server register --site-id 1 --serial-number ABC123 --status planned \
+    --username root --password calvin --rack-name R01 --rack-position-lower 10 --rack-position-upper 11
+
+  # Register using a configuration file
   metalcloud-cli server register --config-source ./server.json
 
-  # Register using piped JSON configuration
+  # Register using piped configuration
   cat server.json | metalcloud-cli server register --config-source pipe
 `,
 		SilenceUsage: true,
 		Annotations:  map[string]string{system.REQUIRED_PERMISSION: system.PERMISSION_SERVERS_WRITE},
 		RunE: func(cmd *cobra.Command, args []string) error {
-			var serverConfig sdk.RegisterServer
+			var serverConfig sdk.CreateServer
 
-			// If config source is provided, use it
 			if serverFlags.configSource != "" {
 				config, err := utils.ReadConfigFromPipeOrFile(serverFlags.configSource)
 				if err != nil {
@@ -316,19 +367,137 @@ Examples:
 					return err
 				}
 			} else {
-				// Otherwise build config from command line parameters
-				serverConfig = sdk.RegisterServer{
-					SiteId:            int64(serverFlags.siteId),
-					ManagementAddress: &serverFlags.managementAddress,
-					Username:          &serverFlags.username,
-					Password:          &serverFlags.password,
-					SerialNumber:      &serverFlags.serialNumber,
-					Model:             &serverFlags.model,
-					Vendor:            &serverFlags.vendor,
-				}
+				serverConfig = buildCreateServerFromFlags(cmd)
 			}
 
-			return server.ServerRegister(cmd.Context(), serverConfig)
+			return server.ServerRegister(cmd.Context(), serverConfig, buildRackUpdateFromFlags())
+		},
+	}
+
+	serverRegisterPlannedCmd = &cobra.Command{
+		Use:   "register-planned server_id",
+		Short: "Start the registration of a planned server",
+		Long: `Start the registration of a server in the "planned" state.
+
+The server must have a reachable BMC address and valid BMC credentials. Set them
+first with "server update" if they were not provided when the server was created.
+
+Required Arguments:
+  server_id              The ID of the planned server
+
+Examples:
+  # Start the registration of planned server 123
+  metalcloud-cli server register-planned 123
+`,
+		SilenceUsage: true,
+		Annotations:  map[string]string{system.REQUIRED_PERMISSION: system.PERMISSION_SERVERS_WRITE},
+		Args:         cobra.ExactArgs(1),
+		RunE: func(cmd *cobra.Command, args []string) error {
+			return server.ServerRegisterPlanned(cmd.Context(), args[0])
+		},
+	}
+
+	serverSetRegistrationReadyCmd = &cobra.Command{
+		Use:   "set-registration-ready server_id",
+		Short: "Set a server to the registration_ready status",
+		Long: `Set the status of a server to "registration_ready".
+
+Required Arguments:
+  server_id              The ID of the server
+
+Examples:
+  # Mark planned server 123 as ready to be registered
+  metalcloud-cli server set-registration-ready 123
+`,
+		SilenceUsage: true,
+		Annotations:  map[string]string{system.REQUIRED_PERMISSION: system.PERMISSION_SERVERS_WRITE},
+		Args:         cobra.ExactArgs(1),
+		RunE: func(cmd *cobra.Command, args []string) error {
+			return server.ServerSetRegistrationReady(cmd.Context(), args[0])
+		},
+	}
+
+	serverReplacementCandidatesCmd = &cobra.Command{
+		Use:   "replacement-candidates server_id",
+		Short: "List the servers that can replace a server in its instance",
+		Long: `List the available servers that can replace the given server in its instance.
+
+Eligible candidates are listed first, best first. Ineligible candidates are listed
+with the reasons they were skipped. Use json or yaml output to also see the
+requirements (RAM, cores, disks, GPUs, network links) the candidates were checked against.
+
+Required Arguments:
+  server_id              The ID of the server to replace
+
+Examples:
+  # List replacement candidates for server 123
+  metalcloud-cli server replacement-candidates 123
+
+  # Include the replacement requirements
+  metalcloud-cli server replacement-candidates 123 -f json
+`,
+		SilenceUsage: true,
+		Annotations:  map[string]string{system.REQUIRED_PERMISSION: system.PERMISSION_SERVERS_READ},
+		Args:         cobra.ExactArgs(1),
+		RunE: func(cmd *cobra.Command, args []string) error {
+			return server.ServerReplacementCandidates(cmd.Context(), args[0])
+		},
+	}
+
+	serverReplaceCmd = &cobra.Command{
+		Use:   "replace server_id",
+		Short: "Replace a server in its instance with another server",
+		Long: `Replace a server in its instance with another server.
+
+The replacement server is put in the instance and the infrastructure is deployed,
+which moves the instance onto the new server with the same networking and OS. The
+old server becomes defective and should be wiped with "server cleanup".
+
+Use "server replacement-candidates" to find an eligible replacement server.
+
+Required Arguments:
+  server_id                  The ID of the server to replace
+
+Required Flags:
+  --replacement-server-id    The ID of the server to put in its place
+
+Optional Flags:
+  --accept-downgrade         Accept a replacement with less RAM, cores or disk
+
+Examples:
+  # Replace server 123 with server 456
+  metalcloud-cli server replace 123 --replacement-server-id 456
+
+  # Replace with a smaller server
+  metalcloud-cli server replace 123 --replacement-server-id 456 --accept-downgrade
+`,
+		SilenceUsage: true,
+		Annotations:  map[string]string{system.REQUIRED_PERMISSION: system.PERMISSION_SERVERS_WRITE},
+		Args:         cobra.ExactArgs(1),
+		RunE: func(cmd *cobra.Command, args []string) error {
+			return server.ServerReplace(cmd.Context(), args[0], serverFlags.replacementServerId, serverFlags.acceptDowngrade)
+		},
+	}
+
+	serverCleanupCmd = &cobra.Command{
+		Use:   "cleanup server_id",
+		Short: "Wipe a server that was replaced in its instance",
+		Long: `Wipe a server that was replaced in its instance.
+
+The server stays defective after the cleanup; set it available by hand once it is fixed.
+
+Required Arguments:
+  server_id              The ID of the replaced server
+
+Examples:
+  # Clean up replaced server 123
+  metalcloud-cli server cleanup 123
+`,
+		SilenceUsage: true,
+		Annotations:  map[string]string{system.REQUIRED_PERMISSION: system.PERMISSION_SERVERS_WRITE},
+		Args:         cobra.ExactArgs(1),
+		RunE: func(cmd *cobra.Command, args []string) error {
+			return server.ServerCleanupReplaced(cmd.Context(), args[0])
 		},
 	}
 
@@ -549,20 +718,34 @@ This command updates the IPMI/BMC username and password for the specified server
 The credentials are used for server management operations like power control
 and hardware monitoring.
 
+By default the new credentials are only recorded in MetalCloud; the BMC itself
+is not changed. Pass --update-on-server to also set them on the BMC (password
+rotation). Pass --host to also change the server's management address.
+
 Required Arguments:
   server_id              The ID of the server to update
   username               New IPMI/BMC username
   password               New IPMI/BMC password
 
+Optional Flags:
+  --host                 New management (BMC) address of the server
+  --update-on-server     Also change the credentials on the BMC itself
+
 Examples:
-  # Update IPMI credentials for server with ID 123
+  # Record new IPMI credentials for server with ID 123
   metalcloud-cli server update-ipmi-credentials 123 admin newpassword
+
+  # Rotate the BMC password on the BMC itself
+  metalcloud-cli server update-ipmi-credentials 123 admin newpassword --update-on-server
+
+  # Record new credentials and a new management address
+  metalcloud-cli server update-ipmi-credentials 123 admin newpassword --host 10.0.0.15
 `,
 		SilenceUsage: true,
 		Annotations:  map[string]string{system.REQUIRED_PERMISSION: system.PERMISSION_SERVERS_WRITE},
 		Args:         cobra.ExactArgs(3),
 		RunE: func(cmd *cobra.Command, args []string) error {
-			return server.ServerUpdateIpmiCredentials(cmd.Context(), args[0], args[1], args[2])
+			return server.ServerUpdateIpmiCredentials(cmd.Context(), args[0], args[1], args[2], serverFlags.ipmiHost, serverFlags.ipmiUpdateOnServer)
 		},
 	}
 
@@ -711,7 +894,7 @@ Available commands:
   - Information: components, component-info, inventory, fetch-versions
   - Updates: update-info, update-component
   - Upgrades: upgrade, upgrade-component, schedule-upgrade
-  - Auditing: generate-audit
+  - Auditing: generate-audit, search-dry-run
 
 Use "metalcloud-cli server firmware [command] --help" for detailed information about each command.
 `,
@@ -724,14 +907,22 @@ Use "metalcloud-cli server firmware [command] --help" for detailed information a
 		Long: `List firmware components for a server.
 
 This command displays all firmware components available on the specified server,
-including their IDs, names, current versions, and status information.
+including their IDs, names, class, vendor, model, versions and, for the components of a
+GPU baseboard (an HGX tray), the baseboard they belong to.
 
 Required Arguments:
   server_id              The ID of the server to query
 
+Optional Flags:
+  --class                Only the components of these classes (bios, bmc, gpu, nic, hgx_hmc, ...)
+  --baseboard            Only the components of these GPU baseboards
+
 Examples:
   # List firmware components for server with ID 123
   metalcloud-cli server firmware components 123
+
+  # Only the GPUs
+  metalcloud-cli server firmware components 123 --class gpu
 
   # Using short alias
   metalcloud-cli server fw ls 123
@@ -740,7 +931,10 @@ Examples:
 		Annotations:  map[string]string{system.REQUIRED_PERMISSION: system.PERMISSION_SERVERS_READ},
 		Args:         cobra.ExactArgs(1),
 		RunE: func(cmd *cobra.Command, args []string) error {
-			return server.ServerFirmwareComponentsList(cmd.Context(), args[0])
+			return server.ServerFirmwareComponentsListFiltered(cmd.Context(), args[0], server.ComponentsListFlags{
+				FilterComponentClass: serverFlags.firmwareComponentClass,
+				FilterBaseboardId:    serverFlags.firmwareComponentBaseboard,
+			})
 		},
 	}
 
@@ -787,7 +981,15 @@ Required Arguments:
 Required Flags:
   --config-source        Source of the component update configuration. Can be 'pipe' or path to a JSON file
 
+When the target version comes from a firmware package that other components share (for example
+an NVIDIA bundle step that updates every GPU of an HGX tray in one job), the same target is set
+on every component the package updates, and setting it to null resets all of them. The text
+output lists the other components whose target changed.
+
 Examples:
+  # Set the target version of a component
+  echo '{"firmwareTargetVersion": "96.00.A5.00.01"}' | metalcloud-cli server firmware update-component 123 456 --config-source pipe
+
   # Update component using JSON configuration file
   metalcloud-cli server firmware update-component 123 456 --config-source ./component-config.json
 
@@ -861,6 +1063,11 @@ Examples:
 This command initiates a firmware upgrade process for all upgradeable components
 on the specified server. The system will automatically determine which components
 need updates and apply the latest available firmware versions.
+
+Before the jobs are created the safety checks run (server state, other firmware jobs,
+BMC reachability, prerequisites, component health). Components the checks refuse are
+left out and listed with their reason; when nothing is left the upgrade is refused and
+each reason is printed. Use 'generate-audit --include-preflight' to see the outcome first.
 
 Required Arguments:
   server_id              The ID of the server to upgrade
@@ -988,6 +1195,13 @@ Examples:
 
   # Generate audit using piped JSON configuration
   echo '{"serverIds": [123, 456]}' | metalcloud-cli server firmware generate-audit --config-source pipe
+
+  # Also run the safety checks an upgrade would run now and list the jobs it would create
+  echo '{"serverIds": [123]}' | metalcloud-cli server firmware generate-audit --config-source pipe --include-preflight
+
+Optional Flags:
+  --include-preflight    Run the upgrade safety checks (BMC checks included) and list the planned
+                         jobs, in order, for each server. Nothing is changed.
 `,
 		SilenceUsage: true,
 		Annotations:  map[string]string{system.REQUIRED_PERMISSION: system.PERMISSION_SERVERS_READ},
@@ -996,7 +1210,46 @@ Examples:
 			if err != nil {
 				return err
 			}
-			return server.ServerFirmwareGenerateAudit(cmd.Context(), config)
+			return server.ServerFirmwareGenerateAuditWithPreflight(cmd.Context(), config, serverFlags.firmwareIncludePreflight)
+		},
+	}
+
+	serverFirmwareSearchDryRunCmd = &cobra.Command{
+		Use:     "search-dry-run server_id",
+		Aliases: []string{"explain-matching"},
+		Short:   "Explain which firmware binaries match each component of a server",
+		Long: `Explain which firmware binaries match each component of a server.
+
+Runs the binary search a firmware upgrade uses and shows, for each component, the binaries
+that matched (with the rules that matched them) and the ones rejected (with the reason).
+Nothing is stored or scheduled.
+
+Required Arguments:
+  server_id              The ID of the server
+
+Optional Flags:
+  --baseline-id          Search this firmware baseline
+  --catalog-ids          Search these firmware catalogs (instead of a baseline)
+  --all-versions         Include every matching version, not only the latest
+
+Without --baseline-id or --catalog-ids the server's target baseline is searched.
+
+Examples:
+  # Search the server's target baseline
+  metalcloud-cli server firmware search-dry-run 123
+
+  # Search two catalogs, every version
+  metalcloud-cli server firmware search-dry-run 123 --catalog-ids 10,11 --all-versions
+`,
+		SilenceUsage: true,
+		Annotations:  map[string]string{system.REQUIRED_PERMISSION: system.PERMISSION_SERVERS_READ},
+		Args:         cobra.ExactArgs(1),
+		RunE: func(cmd *cobra.Command, args []string) error {
+			return server.ServerFirmwareSearchDryRun(cmd.Context(), args[0], server.ServerFirmwareSearchDryRunOptions{
+				BaselineId:         serverFlags.firmwareDryRunBaselineId,
+				CatalogIds:         serverFlags.firmwareDryRunCatalogIds,
+				IncludeAllVersions: serverFlags.firmwareDryRunAllVersions,
+			})
 		},
 	}
 
@@ -1520,6 +1773,7 @@ take a --config-source flag.
 
 Required Arguments:
   kind                   The configuration kind. One of:
+                           register
                            register-production
                            import-unmanaged
                            connect-interface
@@ -1638,17 +1892,41 @@ func init() {
 	serverGetCmd.Flags().BoolVar(&serverFlags.showCredentials, "show-credentials", false, "If set returns the server IPMI credentials.")
 
 	serverCmd.AddCommand(serverRegisterCmd)
-	serverRegisterCmd.Flags().StringVar(&serverFlags.configSource, "config-source", "", "Source of the new server configuration. Can be 'pipe' or path to a JSON file.")
+	serverRegisterCmd.Flags().StringVar(&serverFlags.configSource, "config-source", "", "Source of the new server configuration. Can be 'pipe' or path to a JSON/YAML file.")
 	serverRegisterCmd.Flags().IntVar(&serverFlags.siteId, "site-id", 0, "Site ID")
-	serverRegisterCmd.Flags().StringVar(&serverFlags.managementAddress, "management-address", "", "Management address")
-	serverRegisterCmd.Flags().StringVar(&serverFlags.username, "username", "", "Username")
-	serverRegisterCmd.Flags().StringVar(&serverFlags.password, "password", "", "Password")
 	serverRegisterCmd.Flags().StringVar(&serverFlags.serialNumber, "serial-number", "", "Serial number")
+	serverRegisterCmd.Flags().StringVar(&serverFlags.serverStatus, "status", "", "Initial server status: registering (default), planned or registration_ready")
+	serverRegisterCmd.Flags().StringVar(&serverFlags.managementAddress, "management-address", "", "BMC management address")
+	serverRegisterCmd.Flags().StringVar(&serverFlags.username, "username", "", "BMC username")
+	serverRegisterCmd.Flags().StringVar(&serverFlags.password, "password", "", "BMC password")
 	serverRegisterCmd.Flags().StringVar(&serverFlags.model, "model", "", "Model")
 	serverRegisterCmd.Flags().StringVar(&serverFlags.vendor, "vendor", "", "Vendor")
+	serverRegisterCmd.Flags().StringVar(&serverFlags.serverUuid, "uuid", "", "Server UUID")
+	serverRegisterCmd.Flags().StringVar(&serverFlags.bmcMacAddress, "bmc-mac", "", "BMC MAC address")
+	serverRegisterCmd.Flags().IntVar(&serverFlags.registrationProfileId, "registration-profile-id", 0, "Registration profile ID")
+	serverRegisterCmd.Flags().StringVar(&serverFlags.rackName, "rack-name", "", "Rack name")
+	serverRegisterCmd.Flags().StringVar(&serverFlags.rackPositionLower, "rack-position-lower", "", "Rack position lower unit")
+	serverRegisterCmd.Flags().StringVar(&serverFlags.rackPositionUpper, "rack-position-upper", "", "Rack position upper unit")
+	serverRegisterCmd.Flags().StringVar(&serverFlags.inventoryId, "inventory-id", "", "Inventory ID")
 	serverRegisterCmd.MarkFlagsOneRequired("config-source", "site-id")
 	serverRegisterCmd.MarkFlagsMutuallyExclusive("config-source", "site-id")
-	serverRegisterCmd.MarkFlagsRequiredTogether("site-id", "management-address")
+	serverRegisterCmd.MarkFlagsRequiredTogether("site-id", "serial-number")
+	for _, flag := range []string{"status", "management-address", "username", "password", "model", "vendor", "uuid", "bmc-mac", "registration-profile-id"} {
+		serverRegisterCmd.MarkFlagsMutuallyExclusive("config-source", flag)
+	}
+
+	serverCmd.AddCommand(serverRegisterPlannedCmd)
+
+	serverCmd.AddCommand(serverSetRegistrationReadyCmd)
+
+	serverCmd.AddCommand(serverReplacementCandidatesCmd)
+
+	serverCmd.AddCommand(serverReplaceCmd)
+	serverReplaceCmd.Flags().StringVar(&serverFlags.replacementServerId, "replacement-server-id", "", "The ID of the server to put in its place")
+	serverReplaceCmd.Flags().BoolVar(&serverFlags.acceptDowngrade, "accept-downgrade", false, "Accept a replacement with less RAM, cores or disk than the instance had")
+	serverReplaceCmd.MarkFlagRequired("replacement-server-id")
+
+	serverCmd.AddCommand(serverCleanupCmd)
 
 	serverCmd.AddCommand(serverReRegisterCmd)
 
@@ -1666,6 +1944,8 @@ func init() {
 	serverUpdateCmd.MarkFlagsOneRequired("config-source")
 
 	serverCmd.AddCommand(serverUpdateIpmiCredentialsCmd)
+	serverUpdateIpmiCredentialsCmd.Flags().StringVar(&serverFlags.ipmiHost, "host", "", "New management (BMC) address of the server.")
+	serverUpdateIpmiCredentialsCmd.Flags().BoolVar(&serverFlags.ipmiUpdateOnServer, "update-on-server", false, "Also change the credentials on the BMC itself, not only in MetalCloud.")
 
 	serverCmd.AddCommand(serverEnableSnmpCmd)
 
@@ -1684,6 +1964,8 @@ func init() {
 
 	// Firmware component listing
 	serverFirmwareCmd.AddCommand(serverFirmwareComponentsListCmd)
+	serverFirmwareComponentsListCmd.Flags().StringSliceVar(&serverFlags.firmwareComponentClass, "class", nil, "Only the components of these classes.")
+	serverFirmwareComponentsListCmd.Flags().StringSliceVar(&serverFlags.firmwareComponentBaseboard, "baseboard", nil, "Only the components of these GPU baseboards.")
 
 	// Get firmware component info
 	serverFirmwareCmd.AddCommand(serverFirmwareComponentGetCmd)
@@ -1719,6 +2001,14 @@ func init() {
 	serverFirmwareCmd.AddCommand(serverFirmwareGenerateAuditCmd)
 	serverFirmwareGenerateAuditCmd.Flags().StringVar(&serverFlags.configSource, "config-source", "", "Source of the audit configuration. Can be 'pipe' or path to a JSON file.")
 	serverFirmwareGenerateAuditCmd.MarkFlagsOneRequired("config-source")
+	serverFirmwareGenerateAuditCmd.Flags().BoolVar(&serverFlags.firmwareIncludePreflight, "include-preflight", false, "Run the upgrade safety checks and list the planned jobs for each server.")
+
+	// Explain the firmware binary search
+	serverFirmwareCmd.AddCommand(serverFirmwareSearchDryRunCmd)
+	serverFirmwareSearchDryRunCmd.Flags().Int64Var(&serverFlags.firmwareDryRunBaselineId, "baseline-id", 0, "Search this firmware baseline.")
+	serverFirmwareSearchDryRunCmd.Flags().Int64SliceVar(&serverFlags.firmwareDryRunCatalogIds, "catalog-ids", nil, "Search these firmware catalogs.")
+	serverFirmwareSearchDryRunCmd.Flags().BoolVar(&serverFlags.firmwareDryRunAllVersions, "all-versions", false, "Include every matching version, not only the latest.")
+	serverFirmwareSearchDryRunCmd.MarkFlagsMutuallyExclusive("baseline-id", "catalog-ids")
 
 	// Batch firmware operations
 	serverFirmwareCmd.AddCommand(serverFirmwareUpgradeBatchCmd)
@@ -1802,4 +2092,63 @@ func init() {
 	serverImportUnmanagedCmd.MarkFlagsOneRequired("config-source")
 
 	serverCmd.AddCommand(serverConfigExampleCmd)
+}
+
+// buildCreateServerFromFlags builds the server create request from the
+// register flags, setting only the optional fields whose flags were given.
+func buildCreateServerFromFlags(cmd *cobra.Command) sdk.CreateServer {
+	config := sdk.CreateServer{
+		SiteId:       int64(serverFlags.siteId),
+		SerialNumber: sdk.PtrString(serverFlags.serialNumber),
+	}
+
+	optionalString := func(flag string, value string) *string {
+		if cmd.Flags().Changed(flag) {
+			return sdk.PtrString(value)
+		}
+		return nil
+	}
+
+	config.ServerStatus = optionalString("status", serverFlags.serverStatus)
+	config.ManagementAddress = optionalString("management-address", serverFlags.managementAddress)
+	config.Username = optionalString("username", serverFlags.username)
+	config.Password = optionalString("password", serverFlags.password)
+	config.Model = optionalString("model", serverFlags.model)
+	config.Vendor = optionalString("vendor", serverFlags.vendor)
+	config.ServerUUID = optionalString("uuid", serverFlags.serverUuid)
+	config.BmcMacAddress = optionalString("bmc-mac", serverFlags.bmcMacAddress)
+	if cmd.Flags().Changed("registration-profile-id") {
+		config.RegistrationProfileId = sdk.PtrInt64(int64(serverFlags.registrationProfileId))
+	}
+
+	return config
+}
+
+// buildRackUpdateFromFlags returns the follow-up update carrying the rack and
+// inventory details, or nil when none of them were given.
+func buildRackUpdateFromFlags() *sdk.UpdateServer {
+	update := sdk.UpdateServer{}
+	set := false
+
+	if serverFlags.rackName != "" {
+		update.RackName = sdk.PtrString(serverFlags.rackName)
+		set = true
+	}
+	if serverFlags.rackPositionLower != "" {
+		update.RackPositionLowerUnit = sdk.PtrString(serverFlags.rackPositionLower)
+		set = true
+	}
+	if serverFlags.rackPositionUpper != "" {
+		update.RackPositionUpperUnit = sdk.PtrString(serverFlags.rackPositionUpper)
+		set = true
+	}
+	if serverFlags.inventoryId != "" {
+		update.InventoryId = sdk.PtrString(serverFlags.inventoryId)
+		set = true
+	}
+
+	if !set {
+		return nil
+	}
+	return &update
 }

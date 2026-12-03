@@ -1,6 +1,7 @@
 package user
 
 import (
+	"encoding/json"
 	"io"
 	"net/http"
 	"net/url"
@@ -9,7 +10,8 @@ import (
 	"testing"
 
 	"github.com/metalsoft-io/metalcloud-cli/internal/testutils"
-	"github.com/metalsoft-io/metalcloud-cli/pkg/api"
+	"github.com/metalsoft-io/metalcloud-cli/pkg/formatter"
+	"github.com/spf13/viper"
 )
 
 func TestMain(m *testing.M) {
@@ -344,6 +346,7 @@ func makeUserLimits() map[string]any {
 		"serverGroupInstancesMinCount":                     float64(1),
 		"vmInstanceGroupVmInstancesMaxCount":               float64(10),
 		"containerInstanceGroupContainerInstancesMaxCount": float64(10),
+		"endpointInstanceGroupEndpointInstancesMaxCount":   float64(10),
 		"vmInstanceMaxDiskSizeMbytes":                      float64(1048576),
 		"containerInstanceMaxDiskSizeMbytes":               float64(1048576),
 		"driveMaxSizeMbytes":                               float64(1048576),
@@ -671,7 +674,7 @@ func makeUserInfo(id int) map[string]any {
 	return map[string]any{
 		"id": id, "revision": float64(1), "displayName": "Alice",
 		"email": "alice@example.com", "emailStatus": "active",
-		"language": "en", "accessLevel": "admin", "isArchived": false,
+		"language": "en", "accessLevel": "admin", "isArchived": false, "provider": "built-in",
 		"lastLoginTimestamp": "2024-01-01T00:00:00Z",
 		"createdTimestamp":   "2024-01-01T00:00:00Z",
 	}
@@ -818,7 +821,7 @@ func TestGetSuspendReasons_500(t *testing.T) {
 func TestAddDelegate_HappyPath(t *testing.T) {
 	rec := &requestRecorder{}
 	ts := testutils.NewTestServer(map[string]http.HandlerFunc{
-		"/api/v2/users/1/actions/add-delegate/2": rec.wrap(testutils.JSONHandler(200, makeUser(1))),
+		"/api/v2/users/1/actions/add-delegate": rec.wrap(testutils.JSONHandler(200, makeUser(1))),
 	})
 	defer ts.Close()
 
@@ -827,8 +830,12 @@ func TestAddDelegate_HappyPath(t *testing.T) {
 		t.Fatalf("expected nil error, got: %v", err)
 	}
 
-	if req := rec.last(); req.Method != http.MethodPost {
+	req := rec.last()
+	if req.Method != http.MethodPost {
 		t.Errorf("expected POST, got %s", req.Method)
+	}
+	if !strings.Contains(req.Body, `"userId":2`) {
+		t.Errorf("expected body to carry delegate userId 2, got %s", req.Body)
 	}
 }
 
@@ -1078,30 +1085,6 @@ func TestGetPermissions_500(t *testing.T) {
 	}
 }
 
-func TestChangePassword_SendsIfMatch(t *testing.T) {
-	rec := &requestRecorder{}
-	ts := testutils.NewTestServer(map[string]http.HandlerFunc{
-		"/api/v2/users/1":                      testutils.JSONHandler(200, makeUser(1)),
-		"/api/v2/user/actions/change-password": rec.wrap(testutils.JSONHandler(200, makeUser(1))),
-	})
-	defer ts.Close()
-
-	ctx := testutils.SetupTestContext(ts.URL)
-	ctx = api.SetUserId(ctx, "1")
-
-	if err := ChangePassword(ctx, []byte(`{"newPassword":"new","oldPassword":"old"}`)); err != nil {
-		t.Fatalf("expected nil error, got: %v", err)
-	}
-
-	req := rec.last()
-	if req.Header.Get("If-Match") != "1" {
-		t.Errorf("expected If-Match 1, got %q", req.Header.Get("If-Match"))
-	}
-	if !strings.Contains(req.Body, "newPassword") {
-		t.Errorf("expected the new password in the body, got %q", req.Body)
-	}
-}
-
 func TestInitiatePasswordReset_SendsEmail(t *testing.T) {
 	rec := &requestRecorder{}
 	ts := testutils.NewTestServer(map[string]http.HandlerFunc{
@@ -1120,43 +1103,6 @@ func TestInitiatePasswordReset_SendsEmail(t *testing.T) {
 	}
 	if !strings.Contains(req.Body, "https://example.com/login") {
 		t.Errorf("expected the redirect URL in the body, got %q", req.Body)
-	}
-}
-
-func TestInitiateEmailChange_HappyPath(t *testing.T) {
-	rec := &requestRecorder{}
-	ts := testutils.NewTestServer(map[string]http.HandlerFunc{
-		"/api/v2/user/actions/initiate-email-change": rec.wrap(testutils.JSONHandler(200, makeUser(1))),
-	})
-	defer ts.Close()
-
-	ctx := testutils.SetupTestContext(ts.URL)
-	if err := InitiateEmailChange(ctx, "new@example.com", ""); err != nil {
-		t.Fatalf("expected nil error, got: %v", err)
-	}
-
-	if req := rec.last(); !strings.Contains(req.Body, "new@example.com") {
-		t.Errorf("expected the new address in the body, got %q", req.Body)
-	}
-}
-
-func TestRegenerateJwtSalt_SendsIfMatch(t *testing.T) {
-	rec := &requestRecorder{}
-	ts := testutils.NewTestServer(map[string]http.HandlerFunc{
-		"/api/v2/users/1":                          testutils.JSONHandler(200, makeUser(1)),
-		"/api/v2/user/actions/regenerate-jwt-salt": rec.wrap(testutils.JSONHandler(200, makeUser(1))),
-	})
-	defer ts.Close()
-
-	ctx := testutils.SetupTestContext(ts.URL)
-	ctx = api.SetUserId(ctx, "1")
-
-	if err := RegenerateJwtSalt(ctx); err != nil {
-		t.Fatalf("expected nil error, got: %v", err)
-	}
-
-	if req := rec.last(); req.Header.Get("If-Match") != "1" {
-		t.Errorf("expected If-Match 1, got %q", req.Header.Get("If-Match"))
 	}
 }
 
@@ -1207,5 +1153,87 @@ func TestResetPassword_500(t *testing.T) {
 	ctx := testutils.SetupTestContext(ts.URL)
 	if err := ResetPassword(ctx, "token-456"); err == nil {
 		t.Fatal("expected error on 500, got nil")
+	}
+}
+
+// --- service accounts ---
+
+func serviceAccountUser(id int) map[string]any {
+	u := makeUser(id)
+	u["provider"] = "service-account"
+	u["serviceAccountSubject"] = "client-1"
+	return u
+}
+
+// The SDK keeps serviceAccountSubject in AdditionalProperties of CreateUser: it has to reach the
+// request body, and no password may be added.
+func TestCreate_SendsServiceAccountSubjectInTheBody(t *testing.T) {
+	var body map[string]any
+	ts := testutils.NewTestServer(map[string]http.HandlerFunc{
+		"/api/v2/users": func(w http.ResponseWriter, r *http.Request) {
+			if err := json.NewDecoder(r.Body).Decode(&body); err != nil {
+				t.Errorf("request body: %v", err)
+			}
+			testutils.JSONHandler(201, serviceAccountUser(42))(w, r)
+		},
+	})
+	defer ts.Close()
+
+	ctx := testutils.SetupTestContext(ts.URL)
+	config := []byte(`{"email":"sa@example.com","displayName":"SA","accessLevel":"user","serviceAccountSubject":"client-1"}`)
+	if err := Create(ctx, config); err != nil {
+		t.Fatalf("expected nil error, got: %v", err)
+	}
+	if body["serviceAccountSubject"] != "client-1" {
+		t.Errorf("body = %v, want serviceAccountSubject client-1", body)
+	}
+	if _, has := body["password"]; has {
+		t.Errorf("body carries a password: %v", body)
+	}
+}
+
+func TestGet_TextShowsProviderColumn(t *testing.T) {
+	ts := testutils.NewTestServer(map[string]http.HandlerFunc{
+		"/api/v2/users/42": testutils.JSONHandler(200, serviceAccountUser(42)),
+	})
+	defer ts.Close()
+
+	viper.Set(formatter.ConfigFormat, "text")
+	defer testutils.SetupTestFormat()
+
+	ctx := testutils.SetupTestContext(ts.URL)
+	var err error
+	out := testutils.CaptureStdout(t, func() { err = Get(ctx, "42") })
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !strings.Contains(out, "PROVIDER") || !strings.Contains(out, "service-account") {
+		t.Errorf("no Provider column in:\n%s", out)
+	}
+}
+
+func TestGetAndList_JSONCarryProviderAndSubject(t *testing.T) {
+	ts := testutils.NewTestServer(map[string]http.HandlerFunc{
+		"/api/v2/users/42": testutils.JSONHandler(200, serviceAccountUser(42)),
+		"/api/v2/users": testutils.JSONHandler(200, map[string]any{
+			"data": []any{serviceAccountUser(42)},
+			"meta": map[string]any{"currentPage": 1, "totalPages": 1, "itemsPerPage": 100},
+		}),
+	})
+	defer ts.Close()
+
+	ctx := testutils.SetupTestContext(ts.URL)
+	for name, run := range map[string]func() error{
+		"get":  func() error { return Get(ctx, "42") },
+		"list": func() error { return List(ctx, false, "", "", "", "", "", "", "", "") },
+	} {
+		var err error
+		out := testutils.CaptureStdout(t, func() { err = run() })
+		if err != nil {
+			t.Fatalf("%s: %v", name, err)
+		}
+		if !strings.Contains(out, `"provider":"service-account"`) || !strings.Contains(out, `"serviceAccountSubject":"client-1"`) {
+			t.Errorf("%s: JSON lacks provider or serviceAccountSubject:\n%s", name, out)
+		}
 	}
 }

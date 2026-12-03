@@ -48,7 +48,7 @@ metalcloud-cli server-instance-group create infrastructure_id_or_label label ser
 ### Options
 
 ```
-  -h, --help                             help for create
+  -h, --help[=true|false]                help for create
       --server-filter-rule stringArray   Restrict the servers the group may use, as property:operator[:value]. Can be repeated.
       --server-id strings                Pin the group to a specific server ID. Can be repeated.
 ```
@@ -56,14 +56,14 @@ metalcloud-cli server-instance-group create infrastructure_id_or_label label ser
 ### Options inherited from parent commands
 
 ```
-  -k, --api_key string         MetalCloud API key
-  -c, --config string          Config file path
-  -d, --debug                  Set to enable debug logging
-  -e, --endpoint string        MetalCloud API endpoint
-  -f, --format string          Output format. Supported values are 'text','csv','md','json','yaml'. (default "text")
-  -i, --insecure_skip_verify   Set to allow insecure transport
-  -l, --log_file string        Log file path
-  -v, --verbosity string       Log level verbosity (default "INFO")
+  -k, --api_key string                      MetalCloud API token (msat_...), or a legacy API key (<user id>:<key>), which works only until it expires
+  -c, --config string                       Config file path
+  -d, --debug[=true|false]                  Set to enable debug logging
+  -e, --endpoint string                     MetalCloud API endpoint
+  -f, --format string                       Output format. Supported values are 'text','csv','md','json','yaml'. (default "text")
+  -i, --insecure_skip_verify[=true|false]   Set to allow insecure transport
+  -l, --log_file string                     Log file path
+  -v, --verbosity string                    Log level verbosity (default "INFO")
 ```
 
 ### SEE ALSO

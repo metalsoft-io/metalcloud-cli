@@ -19,6 +19,9 @@ Examples:
   metalcloud configuration update notification --config-source notification-patch.json
   echo '{"smtp":{"port":587}}' | metalcloud configuration update notification --config-source pipe
 
+  # Who is emailed when a server firmware upgrade starts, completes or fails
+  echo '{"server_firmware_upgrade_notification_emails":["ops@example.com"]}' | metalcloud configuration update notification --config-source pipe
+
 ```
 metalcloud-cli configuration update service [flags]
 ```
@@ -27,20 +30,20 @@ metalcloud-cli configuration update service [flags]
 
 ```
       --config-source string   Source of the partial configuration. Can be 'pipe' or path to a JSON/YAML file.
-  -h, --help                   help for update
+  -h, --help[=true|false]      help for update
 ```
 
 ### Options inherited from parent commands
 
 ```
-  -k, --api_key string         MetalCloud API key
-  -c, --config string          Config file path
-  -d, --debug                  Set to enable debug logging
-  -e, --endpoint string        MetalCloud API endpoint
-  -f, --format string          Output format. Supported values are 'text','csv','md','json','yaml'. (default "text")
-  -i, --insecure_skip_verify   Set to allow insecure transport
-  -l, --log_file string        Log file path
-  -v, --verbosity string       Log level verbosity (default "INFO")
+  -k, --api_key string                      MetalCloud API token (msat_...), or a legacy API key (<user id>:<key>), which works only until it expires
+  -c, --config string                       Config file path
+  -d, --debug[=true|false]                  Set to enable debug logging
+  -e, --endpoint string                     MetalCloud API endpoint
+  -f, --format string                       Output format. Supported values are 'text','csv','md','json','yaml'. (default "text")
+  -i, --insecure_skip_verify[=true|false]   Set to allow insecure transport
+  -l, --log_file string                     Log file path
+  -v, --verbosity string                    Log level verbosity (default "INFO")
 ```
 
 ### SEE ALSO

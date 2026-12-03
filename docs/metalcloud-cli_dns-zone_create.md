@@ -47,29 +47,29 @@ metalcloud-cli dns-zone create [flags]
 ### Options
 
 ```
-      --config-source string   Source of the new DNS zone configuration. Can be 'pipe' or path to a JSON file.
-      --description string     DNS zone description
-  -h, --help                   help for create
-      --is-default             Whether this is the default DNS zone
-      --name-servers strings   Name servers for the DNS zone
-      --soa-email string       Email address of DNS zone administrator
-      --tags strings           Tags for the DNS zone
-      --ttl int                TTL (Time to Live) for the DNS zone
-      --zone-name string       DNS zone name (without terminating dot)
-      --zone-type string       Zone type (master/slave) (default "master")
+      --config-source string      Source of the new DNS zone configuration. Can be 'pipe' or path to a JSON file.
+      --description string        DNS zone description
+  -h, --help[=true|false]         help for create
+      --is-default[=true|false]   Whether this is the default DNS zone
+      --name-servers strings      Name servers for the DNS zone
+      --soa-email string          Email address of DNS zone administrator
+      --tags strings              Tags for the DNS zone
+      --ttl int                   TTL (Time to Live) for the DNS zone
+      --zone-name string          DNS zone name (without terminating dot)
+      --zone-type string          Zone type (master/slave) (default "master")
 ```
 
 ### Options inherited from parent commands
 
 ```
-  -k, --api_key string         MetalCloud API key
-  -c, --config string          Config file path
-  -d, --debug                  Set to enable debug logging
-  -e, --endpoint string        MetalCloud API endpoint
-  -f, --format string          Output format. Supported values are 'text','csv','md','json','yaml'. (default "text")
-  -i, --insecure_skip_verify   Set to allow insecure transport
-  -l, --log_file string        Log file path
-  -v, --verbosity string       Log level verbosity (default "INFO")
+  -k, --api_key string                      MetalCloud API token (msat_...), or a legacy API key (<user id>:<key>), which works only until it expires
+  -c, --config string                       Config file path
+  -d, --debug[=true|false]                  Set to enable debug logging
+  -e, --endpoint string                     MetalCloud API endpoint
+  -f, --format string                       Output format. Supported values are 'text','csv','md','json','yaml'. (default "text")
+  -i, --insecure_skip_verify[=true|false]   Set to allow insecure transport
+  -l, --log_file string                     Log file path
+  -v, --verbosity string                    Log level verbosity (default "INFO")
 ```
 
 ### SEE ALSO

@@ -50,8 +50,8 @@ metalcloud-cli fabric configure-bgp fabric_id [flags]
 ```
       --apply-mode string                                  Profile apply mode: once | always (default once).
       --config-source string                               Source of the configuration (with a 'bgp' section). 'pipe' or path to a YAML/JSON file. Mutually exclusive with the per-property flags.
-      --dry-run                                            Report the plan without making changes.
-  -h, --help                                               help for configure-bgp
+      --dry-run[=true|false]                               Report the plan without making changes.
+  -h, --help[=true|false]                                  help for configure-bgp
       --mode string                                        Fabric mode: purel3 | l3evpn (must match freeform.mode).
       --ordering string                                    Device ordering: managementAddress | identifierString | id. (default "managementAddress")
       --overlay-profile-priority int                       Overlay profile priority (default 61).
@@ -67,17 +67,17 @@ metalcloud-cli fabric configure-bgp fabric_id [flags]
       --profile-priority int                               Underlay profile priority (default 60).
       --template-label string                              Underlay template label (default spectrumx-bgp-underlay).
       --template-path string                               Path to the BGP underlay .j2 template body.
-      --topology-leaf-host                                 Enable leaf->host downlinks (for the /26 aggregates).
+      --topology-leaf-host[=true|false]                    Enable leaf->host downlinks (for the /26 aggregates).
       --topology-leaf-host-description-template string     Leaf->host description template.
       --topology-leaf-host-nic-names strings               Remote host NIC names (even count).
       --topology-leaf-host-node-count int                  Number of host port-pairs per leaf.
       --topology-leaf-host-nodes ints                      Exact 0-based node indices (mutually exclusive with node-count).
       --topology-leaf-host-port-pattern string             Leaf host port pattern, e.g. swp{port}s{sub}.
-      --topology-leaf-spine                                Enable leaf<->spine pairing.
+      --topology-leaf-spine[=true|false]                   Enable leaf<->spine pairing.
       --topology-leaf-spine-links-per-pair string          Leaf<->spine links per pair: 'auto' or an integer.
-      --topology-spine-super-spine                         Enable spine<->superspine pairing (3-tier only).
+      --topology-spine-super-spine[=true|false]            Enable spine<->superspine pairing (3-tier only).
       --topology-spine-super-spine-links-per-pair string   Spine<->superspine links per pair: 'auto' or an integer.
-      --verify-render                                      Render each device through the engine before writing; abort on any render error.
+      --verify-render[=true|false]                         Render each device through the engine before writing; abort on any render error.
       --vrf-template-label string                          VRF template label (default switch-configure-vrf-create).
       --vrf-template-path string                           Path to the route-domain VRF .j2 template body.
 ```
@@ -85,14 +85,14 @@ metalcloud-cli fabric configure-bgp fabric_id [flags]
 ### Options inherited from parent commands
 
 ```
-  -k, --api_key string         MetalCloud API key
-  -c, --config string          Config file path
-  -d, --debug                  Set to enable debug logging
-  -e, --endpoint string        MetalCloud API endpoint
-  -f, --format string          Output format. Supported values are 'text','csv','md','json','yaml'. (default "text")
-  -i, --insecure_skip_verify   Set to allow insecure transport
-  -l, --log_file string        Log file path
-  -v, --verbosity string       Log level verbosity (default "INFO")
+  -k, --api_key string                      MetalCloud API token (msat_...), or a legacy API key (<user id>:<key>), which works only until it expires
+  -c, --config string                       Config file path
+  -d, --debug[=true|false]                  Set to enable debug logging
+  -e, --endpoint string                     MetalCloud API endpoint
+  -f, --format string                       Output format. Supported values are 'text','csv','md','json','yaml'. (default "text")
+  -i, --insecure_skip_verify[=true|false]   Set to allow insecure transport
+  -l, --log_file string                     Log file path
+  -v, --verbosity string                    Log level verbosity (default "INFO")
 ```
 
 ### SEE ALSO
