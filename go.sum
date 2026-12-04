@@ -65,8 +65,8 @@ github.com/mattn/go-isatty v0.0.24 h1:tGZZoVgT/KiqK1c8ocVLeDS8BSWMRd47J3Lbz7vsRe
 github.com/mattn/go-isatty v0.0.24/go.mod h1:nMCL3Zebbrt45jsMDgnfIwz6ydEQApk5oEI3HqDio6A=
 github.com/mattn/go-runewidth v0.0.31 h1:1oCV4ReTlosDBc6rYRw5cL8S/4y8iv5oRl4SJ5IBgwo=
 github.com/mattn/go-runewidth v0.0.31/go.mod h1:3qAiGCV4Koz/yuveO58qUefmUTRm8r0IGEXZ9jeHp/8=
-github.com/metalsoft-io/metalcloud-sdk-go v0.0.0-20261203100238-d84460dc833c h1:tDveu2nphIFXgeqVwv2b+I8P/dIOOpCGj1RCY7u7eu8=
-github.com/metalsoft-io/metalcloud-sdk-go v0.0.0-20261203100238-d84460dc833c/go.mod h1:a+KF3deANzFqEuZfcXghDVT3isIFBAY1L7n/5YV/N7g=
+github.com/metalsoft-io/metalcloud-sdk-go v0.0.0-20261204102929-8b38c30df803 h1:QENNHMwd6ybQa9VL8iuF1iEyt95Dc6Q4ANtogMqHtO4=
+github.com/metalsoft-io/metalcloud-sdk-go v0.0.0-20261204102929-8b38c30df803/go.mod h1:a+KF3deANzFqEuZfcXghDVT3isIFBAY1L7n/5YV/N7g=
 github.com/onsi/gomega v1.34.1 h1:EUMJIKUjM8sKjYbtxQI9A4z2o+rruxnzNvpknOXie6k=
 github.com/onsi/gomega v1.34.1/go.mod h1:kU1QgUvBDLXBJq618Xvm2LUX6rSAfRaFRTcdOeDLwwY=
 github.com/pelletier/go-toml/v2 v2.4.3 h1:GTRvJQutkOSftxIFD5xw9aepkYNuPWmVJpffdDPYVpY=

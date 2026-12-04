@@ -6,7 +6,7 @@ require (
 	github.com/go-git/go-billy/v5 v5.9.2
 	github.com/go-git/go-git/v5 v5.19.4
 	github.com/jedib0t/go-pretty/v6 v6.9.4
-	github.com/metalsoft-io/metalcloud-sdk-go v0.0.0-20261203100238-d84460dc833c
+	github.com/metalsoft-io/metalcloud-sdk-go v0.0.0-20261204102929-8b38c30df803
 	github.com/pkg/sftp v1.13.13
 	github.com/rs/zerolog v1.35.1
 	github.com/spf13/cobra v1.10.2
