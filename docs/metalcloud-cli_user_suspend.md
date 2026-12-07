@@ -14,10 +14,15 @@ Arguments:
   user_id                 The numeric ID of the user to suspend
 
 Required Flags:
-  --reason                The reason for suspending the user (required for audit trail)
+  --reason                The reason for suspending the user, recorded as the public comment (required for audit trail)
+
+Optional Flags:
+  --reason-type           The type of suspension: unpaid or custom (default "custom")
+  --private-comment       A private comment recorded with the suspension
 
 Examples:
   metalcloud-cli user suspend 12345 --reason "Policy violation"
+  metalcloud-cli user suspend 12345 --reason "Invoice overdue" --reason-type unpaid --private-comment "Ticket 4521"
   metalcloud-cli user disable 12345 --reason "Account under review"
 
 ```
@@ -27,8 +32,10 @@ metalcloud-cli user suspend user_id [flags]
 ### Options
 
 ```
-  -h, --help[=true|false]   help for suspend
-      --reason string       The reason for suspending the user.
+  -h, --help[=true|false]        help for suspend
+      --private-comment string   A private comment recorded with the suspension.
+      --reason string            The reason for suspending the user, recorded as the public comment.
+      --reason-type string       The type of suspension: unpaid or custom. (default "custom")
 ```
 
 ### Options inherited from parent commands

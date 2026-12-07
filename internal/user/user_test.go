@@ -278,7 +278,7 @@ func TestSuspend_HappyPath(t *testing.T) {
 	defer ts.Close()
 
 	ctx := testutils.SetupTestContext(ts.URL)
-	if err := Suspend(ctx, "1", "testing"); err != nil {
+	if err := Suspend(ctx, "1", "custom", "testing", ""); err != nil {
 		t.Fatalf("expected nil error, got: %v", err)
 	}
 }
@@ -290,7 +290,7 @@ func TestSuspend_500(t *testing.T) {
 	defer ts.Close()
 
 	ctx := testutils.SetupTestContext(ts.URL)
-	if err := Suspend(ctx, "1", "testing"); err == nil {
+	if err := Suspend(ctx, "1", "custom", "testing", ""); err == nil {
 		t.Fatal("expected error on 500, got nil")
 	}
 }
@@ -300,7 +300,7 @@ func TestSuspend_InvalidId(t *testing.T) {
 	defer ts.Close()
 
 	ctx := testutils.SetupTestContext(ts.URL)
-	if err := Suspend(ctx, "bad", "reason"); err == nil {
+	if err := Suspend(ctx, "bad", "custom", "reason", ""); err == nil {
 		t.Fatal("expected error on invalid ID, got nil")
 	}
 }
