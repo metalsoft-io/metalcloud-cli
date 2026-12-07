@@ -28,7 +28,7 @@ const (
 
 	serviceAccountSessionEndedText = "The service account's session ended; the next command signs in again from the token file."
 
-	// tokenFileKey is the setting that holds the service account's token file: the login flag, the
+	// tokenFileKey is the setting that holds the service account's token file: the global flag, the
 	// config file and METALCLOUD_SERVICE_ACCOUNT_TOKEN_FILE (viper maps the dashes to underscores).
 	tokenFileKey = "service-account-token-file"
 )
@@ -77,6 +77,7 @@ func init() {
 	rootCmd.PersistentFlags().StringP(formatter.ConfigFormat, "f", "text", "Output format. Supported values are 'text','csv','md','json','yaml'.")
 	rootCmd.PersistentFlags().BoolP(system.ConfigDebug, "d", false, "Set to enable debug logging")
 	rootCmd.PersistentFlags().BoolP(system.ConfigInsecure, "i", false, "Set to allow insecure transport")
+	rootCmd.PersistentFlags().String(tokenFileKey, "", "Sign in as a service account with the provider token in this file (or set METALCLOUD_SERVICE_ACCOUNT_TOKEN_FILE).")
 
 	// Add hidden flag to enable development mode
 	rootCmd.PersistentFlags().BoolVarP(&system.AllowDevelop, "allow_develop", "x", false, "Allow development mode")

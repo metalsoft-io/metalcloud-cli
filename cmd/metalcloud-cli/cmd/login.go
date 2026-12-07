@@ -13,8 +13,7 @@ import (
 
 var (
 	loginFlags = struct {
-		noBrowser               bool
-		serviceAccountTokenFile string
+		noBrowser bool
 	}{}
 
 	loginCmd = &cobra.Command{
@@ -78,11 +77,6 @@ Examples:
 func init() {
 	rootCmd.AddCommand(loginCmd)
 	loginCmd.Flags().BoolVar(&loginFlags.noBrowser, "no-browser", false, "Do not open the browser; only print the URL and the code.")
-	loginCmd.Flags().StringVar(&loginFlags.serviceAccountTokenFile, tokenFileKey, "", "Sign in as a service account with the provider token in this file (or set METALCLOUD_SERVICE_ACCOUNT_TOKEN_FILE).")
-	if err := viper.BindPFlag(tokenFileKey, loginCmd.Flags().Lookup(tokenFileKey)); err != nil {
-		fmt.Fprintf(os.Stderr, "failed to bind flag for login: %v", err)
-		os.Exit(-1)
-	}
 
 	rootCmd.AddCommand(logoutCmd)
 }

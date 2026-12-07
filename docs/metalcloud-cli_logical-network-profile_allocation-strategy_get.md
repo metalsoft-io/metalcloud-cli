@@ -34,6 +34,7 @@ metalcloud-cli logical-network-profile allocation-strategy get logical_network_p
   -f, --format string                       Output format. Supported values are 'text','csv','md','json','yaml'. (default "text")
   -i, --insecure_skip_verify[=true|false]   Set to allow insecure transport
   -l, --log_file string                     Log file path
+      --service-account-token-file string   Sign in as a service account with the provider token in this file (or set METALCLOUD_SERVICE_ACCOUNT_TOKEN_FILE).
   -v, --verbosity string                    Log level verbosity (default "INFO")
 ```
 
