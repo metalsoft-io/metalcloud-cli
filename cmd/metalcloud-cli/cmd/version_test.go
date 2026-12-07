@@ -6,6 +6,8 @@ import (
 	"strings"
 	"testing"
 	"time"
+
+	"github.com/metalsoft-io/metalcloud-cli/internal/login"
 )
 
 // version_test.go covers:
@@ -102,6 +104,82 @@ func TestVersionSaysWhyTheUserCannotBeRead(t *testing.T) {
 	out, err = runCLIWithKey(t, srv, "", "version")
 	if line := userLine(out); err != nil || line != "User: cannot be read: "+noCredentialText {
 		t.Errorf("none: user line = %q, err = %v", line, err)
+	}
+}
+
+// version reads the user with its own call, after the startup calls, so it needs the same single new
+// sign-in when the server ended a service account's session early (MS-11664).
+func TestVersion401OnAServiceAccountSessionSignsInOnce(t *testing.T) {
+	useTempSessions(t)
+	var signIns int32
+	var auth []string
+	api := endedSessionServer(t, map[string]bool{"stale": true}, http.StatusCreated, &signIns, &auth)
+	file := tokenFileWith(t, "provider-token")
+	saveServiceAccountTestSession(t, api.URL, file, "stale")
+	useTokenFile(t, file)
+
+	out, err := runCLIWithKey(t, api, "", "version")
+	if line := userLine(out); err != nil || !strings.HasPrefix(line, "User ID: 1, Email: test@test.com") {
+		t.Errorf("user line = %q, err = %v", line, err)
+	}
+	if signIns != 1 {
+		t.Errorf("sign-ins = %d, want 1", signIns)
+	}
+	if s, _ := login.LoadServiceAccountSession(api.URL, file); s == nil || s.Token != "fresh-1" {
+		t.Errorf("saved = %+v, want the new session", s)
+	}
+}
+
+func TestVersion401AfterTheFreshSignInKeepsTheEndedText(t *testing.T) {
+	useTempSessions(t)
+	var signIns int32
+	var auth []string
+	api := endedSessionServer(t, map[string]bool{"stale": true, "fresh-1": true, "fresh-2": true}, http.StatusCreated, &signIns, &auth)
+	file := tokenFileWith(t, "provider-token")
+	saveServiceAccountTestSession(t, api.URL, file, "stale")
+	useTokenFile(t, file)
+
+	out, err := runCLIWithKey(t, api, "", "version")
+	if line := userLine(out); err != nil || line != "User: cannot be read: "+serviceAccountSessionEndedText {
+		t.Errorf("user line = %q, err = %v", line, err)
+	}
+	if signIns != 1 {
+		t.Errorf("sign-ins = %d, want exactly 1 (no loop)", signIns)
+	}
+}
+
+func TestVersion401OnAServiceAccountSessionFailedSignInSaysWhy(t *testing.T) {
+	useTempSessions(t)
+	var signIns int32
+	var auth []string
+	api := endedSessionServer(t, map[string]bool{"stale": true}, http.StatusUnauthorized, &signIns, &auth)
+	file := tokenFileWith(t, "provider-token")
+	saveServiceAccountTestSession(t, api.URL, file, "stale")
+	useTokenFile(t, file)
+
+	out, err := runCLIWithKey(t, api, "", "version")
+	want := "User: cannot be read: The provider token wasn't accepted; check the token file and the service account's subject."
+	if line := userLine(out); err != nil || line != want {
+		t.Errorf("user line = %q, err = %v, want %q", line, err, want)
+	}
+	if signIns != 1 {
+		t.Errorf("sign-ins = %d, want 1", signIns)
+	}
+}
+
+func TestVersion401OnAPersonsSessionDoesNotSignIn(t *testing.T) {
+	useTempSessions(t)
+	var signIns int32
+	var auth []string
+	api := endedSessionServer(t, map[string]bool{"person-session": true}, http.StatusCreated, &signIns, &auth)
+	saveTestSession(t, api.URL, "person-session", time.Now().Add(time.Hour))
+
+	out, err := runCLIWithKey(t, api, "", "version")
+	if line := userLine(out); err != nil || line != "User: cannot be read: "+sessionEndedText {
+		t.Errorf("user line = %q, err = %v", line, err)
+	}
+	if signIns != 0 {
+		t.Errorf("sign-ins = %d, want 0", signIns)
 	}
 }
 

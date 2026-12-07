@@ -173,11 +173,7 @@ func rootPersistentPreRun(cmd *cobra.Command, args []string) error {
 	// repeat, ends the command.
 	ctx, userId, accessLevel, userPermissions, err := startupCalls(cmd.Context(), credential, skipValidation)
 	if err != nil && kind == credentialServiceAccount && isUnauthorized(err) {
-		tokenFile := viper.GetString(tokenFileKey)
-		if delErr := login.DeleteServiceAccountSession(endpoint, tokenFile); delErr != nil {
-			logger.Get().Warn().Err(delErr).Msg("Could not remove the ended session")
-		}
-		credential, err = login.ServiceAccountCredential(cmd.Context(), loginClient(), tokenFile, endpoint, time.Now())
+		credential, err = signInServiceAccountAgain(cmd.Context(), endpoint, viper.GetString(tokenFileKey))
 		if err != nil {
 			return err
 		}
@@ -274,6 +270,15 @@ var unauthorizedStatus = regexp.MustCompile(`(^|: )401 `)
 // isUnauthorized tells whether err is, or wraps, an HTTP 401 answer from the API.
 func isUnauthorized(err error) bool {
 	return unauthorizedStatus.MatchString(err.Error())
+}
+
+// signInServiceAccountAgain answers a 401 on a service account's saved session, which the server can end
+// before the time saved with it: it forgets that session and signs in once more from the token file.
+func signInServiceAccountAgain(ctx context.Context, endpoint, tokenFile string) (string, error) {
+	if delErr := login.DeleteServiceAccountSession(endpoint, tokenFile); delErr != nil {
+		logger.Get().Warn().Err(delErr).Msg("Could not remove the ended session")
+	}
+	return login.ServiceAccountCredential(ctx, loginClient(), tokenFile, endpoint, time.Now())
 }
 
 // sessionEndedOr turns a 401 on a saved session into the session-ended message and forgets the session:

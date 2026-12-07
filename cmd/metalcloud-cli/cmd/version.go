@@ -119,6 +119,16 @@ func currentUserLine(ctx context.Context) string {
 
 	ctx = api.SetApiClient(ctx, endpoint, credential, viper.GetBool(system.ConfigDebug), viper.GetBool(system.ConfigInsecure))
 	user, err := system.GetCurrentUser(ctx)
+	// As at startup, which version skips: a 401 on a service account's saved session gets one new
+	// sign-in from the token file and one repeat.
+	if err != nil && kind == credentialServiceAccount && isUnauthorized(err) {
+		credential, err = signInServiceAccountAgain(ctx, endpoint, tokenFile)
+		if err != nil {
+			return "User: cannot be read: " + err.Error()
+		}
+		ctx = api.SetApiClient(ctx, endpoint, credential, viper.GetBool(system.ConfigDebug), viper.GetBool(system.ConfigInsecure))
+		user, err = system.GetCurrentUser(ctx)
+	}
 	if err != nil {
 		return "User: cannot be read: " + sessionEndedOr(err, kind, endpoint, tokenFile).Error()
 	}
