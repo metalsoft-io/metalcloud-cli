@@ -234,6 +234,36 @@ func TestServiceAccountTokenFileRunsCommandsAndSignsInAgain(t *testing.T) {
 	}
 }
 
+// The token file can be given with the flag on any command, before or after the command name, with the
+// same effect as METALCLOUD_SERVICE_ACCOUNT_TOKEN_FILE (MS-11663).
+func TestServiceAccountTokenFileFlagWorksOnEveryCommand(t *testing.T) {
+	useTempSessions(t)
+	t.Setenv("METALCLOUD_SERVICE_ACCOUNT_TOKEN_FILE", "")
+	var signIns int32
+	var sitesAuth []string
+	api := perAccountServer(t, &signIns, &sitesAuth)
+	file := tokenFileWith(t, "provider-token")
+
+	if _, err := runCLIWithKey(t, api, "", "site", "list", "--service-account-token-file", file); err != nil {
+		t.Fatalf("site list: %v", err)
+	}
+	if signIns != 1 || len(sitesAuth) != 1 || sitesAuth[0] != "Bearer session-for-provider-token" {
+		t.Errorf("site list: sign-ins = %d, Authorization headers = %v", signIns, sitesAuth)
+	}
+
+	out, err := runCLIWithKey(t, api, "", "--service-account-token-file", file, "version")
+	if line := userLine(out); err != nil || !strings.HasPrefix(line, "User ID: 1, Email: test@test.com") {
+		t.Errorf("version: user line = %q, err = %v", line, err)
+	}
+	if signIns != 1 {
+		t.Errorf("version: sign-ins = %d, want 1 (it reuses the saved session)", signIns)
+	}
+
+	if _, err := runCLIWithKey(t, api, "", "logout", "--service-account-token-file", file); err != nil {
+		t.Errorf("logout: %v", err)
+	}
+}
+
 // perAccountServer signs a service account in as "session-for-<provider token>" and records the
 // Authorization header of every /api/v2/sites call.
 func perAccountServer(t *testing.T, signIns *int32, sitesAuth *[]string) *httptest.Server {

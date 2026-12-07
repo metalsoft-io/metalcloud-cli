@@ -144,23 +144,61 @@ func TestUserCreate(t *testing.T) {
 // --- user suspend ---
 
 func TestUserSuspend(t *testing.T) {
-	srv := httptest.NewServer(newMux(allPerms, func(mux *http.ServeMux) {
-		mux.HandleFunc("/api/v2/users/2", func(w http.ResponseWriter, r *http.Request) {
-			w.Header().Set("Content-Type", "application/json")
-			_ = json.NewEncoder(w).Encode(userListFixture(2))
-		})
-		mux.HandleFunc("/api/v2/users/2/actions/suspend", func(w http.ResponseWriter, r *http.Request) {
-			w.Header().Set("Content-Type", "application/json")
-			_ = json.NewEncoder(w).Encode(map[string]interface{}{
-				"id": 1, "userId": 2, "type": "suspend", "publicComment": "testing",
-				"createdTimestamp": "2024-01-01T00:00:00Z",
-			})
-		})
-	}))
-	defer srv.Close()
+	tests := []struct {
+		name string
+		args []string
+		want map[string]interface{}
+	}{
+		{
+			// The API takes the reason type as an enum and the text as the public comment (MS-11665).
+			name: "reason text becomes the public comment of a custom suspension",
+			args: []string{"--reason", "Policy violation"},
+			want: map[string]interface{}{"suspendReason": "custom", "suspendReasonPublicComment": "Policy violation"},
+		},
+		{
+			name: "reason type and private comment",
+			args: []string{"--reason", "Invoice overdue", "--reason-type", "unpaid", "--private-comment", "ticket 42"},
+			want: map[string]interface{}{
+				"suspendReason":               "unpaid",
+				"suspendReasonPublicComment":  "Invoice overdue",
+				"suspendReasonPrivateComment": "ticket 42",
+			},
+		},
+	}
 
-	if _, execErr := runCLI(t, srv, "user", "suspend", "2", "--reason", "testing"); execErr != nil {
-		t.Fatalf("unexpected error: %v", execErr)
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			var got map[string]interface{}
+			srv := httptest.NewServer(newMux(allPerms, func(mux *http.ServeMux) {
+				mux.HandleFunc("/api/v2/users/2", func(w http.ResponseWriter, r *http.Request) {
+					w.Header().Set("Content-Type", "application/json")
+					_ = json.NewEncoder(w).Encode(userListFixture(2))
+				})
+				mux.HandleFunc("/api/v2/users/2/actions/suspend", func(w http.ResponseWriter, r *http.Request) {
+					if err := json.NewDecoder(r.Body).Decode(&got); err != nil {
+						t.Errorf("decode suspend body: %v", err)
+					}
+					w.Header().Set("Content-Type", "application/json")
+					_ = json.NewEncoder(w).Encode(map[string]interface{}{
+						"id": 1, "userId": 2, "type": got["suspendReason"], "publicComment": got["suspendReasonPublicComment"],
+						"createdTimestamp": "2024-01-01T00:00:00Z",
+					})
+				})
+			}))
+			defer srv.Close()
+
+			if _, execErr := runCLI(t, srv, append([]string{"user", "suspend", "2"}, tt.args...)...); execErr != nil {
+				t.Fatalf("unexpected error: %v", execErr)
+			}
+			if len(got) != len(tt.want) {
+				t.Errorf("suspend body = %v, want %v", got, tt.want)
+			}
+			for k, v := range tt.want {
+				if got[k] != v {
+					t.Errorf("suspend body %s = %v, want %v", k, got[k], v)
+				}
+			}
+		})
 	}
 }
 

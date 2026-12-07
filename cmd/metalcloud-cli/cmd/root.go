@@ -28,7 +28,7 @@ const (
 
 	serviceAccountSessionEndedText = "The service account's session ended; the next command signs in again from the token file."
 
-	// tokenFileKey is the setting that holds the service account's token file: the login flag, the
+	// tokenFileKey is the setting that holds the service account's token file: the global flag, the
 	// config file and METALCLOUD_SERVICE_ACCOUNT_TOKEN_FILE (viper maps the dashes to underscores).
 	tokenFileKey = "service-account-token-file"
 )
@@ -77,6 +77,7 @@ func init() {
 	rootCmd.PersistentFlags().StringP(formatter.ConfigFormat, "f", "text", "Output format. Supported values are 'text','csv','md','json','yaml'.")
 	rootCmd.PersistentFlags().BoolP(system.ConfigDebug, "d", false, "Set to enable debug logging")
 	rootCmd.PersistentFlags().BoolP(system.ConfigInsecure, "i", false, "Set to allow insecure transport")
+	rootCmd.PersistentFlags().String(tokenFileKey, "", "Sign in as a service account with the provider token in this file (or set METALCLOUD_SERVICE_ACCOUNT_TOKEN_FILE).")
 
 	// Add hidden flag to enable development mode
 	rootCmd.PersistentFlags().BoolVarP(&system.AllowDevelop, "allow_develop", "x", false, "Allow development mode")
@@ -173,11 +174,7 @@ func rootPersistentPreRun(cmd *cobra.Command, args []string) error {
 	// repeat, ends the command.
 	ctx, userId, accessLevel, userPermissions, err := startupCalls(cmd.Context(), credential, skipValidation)
 	if err != nil && kind == credentialServiceAccount && isUnauthorized(err) {
-		tokenFile := viper.GetString(tokenFileKey)
-		if delErr := login.DeleteServiceAccountSession(endpoint, tokenFile); delErr != nil {
-			logger.Get().Warn().Err(delErr).Msg("Could not remove the ended session")
-		}
-		credential, err = login.ServiceAccountCredential(cmd.Context(), loginClient(), tokenFile, endpoint, time.Now())
+		credential, err = signInServiceAccountAgain(cmd.Context(), endpoint, viper.GetString(tokenFileKey))
 		if err != nil {
 			return err
 		}
@@ -274,6 +271,15 @@ var unauthorizedStatus = regexp.MustCompile(`(^|: )401 `)
 // isUnauthorized tells whether err is, or wraps, an HTTP 401 answer from the API.
 func isUnauthorized(err error) bool {
 	return unauthorizedStatus.MatchString(err.Error())
+}
+
+// signInServiceAccountAgain answers a 401 on a service account's saved session, which the server can end
+// before the time saved with it: it forgets that session and signs in once more from the token file.
+func signInServiceAccountAgain(ctx context.Context, endpoint, tokenFile string) (string, error) {
+	if delErr := login.DeleteServiceAccountSession(endpoint, tokenFile); delErr != nil {
+		logger.Get().Warn().Err(delErr).Msg("Could not remove the ended session")
+	}
+	return login.ServiceAccountCredential(ctx, loginClient(), tokenFile, endpoint, time.Now())
 }
 
 // sessionEndedOr turns a 401 on a saved session into the session-ended message and forgets the session:

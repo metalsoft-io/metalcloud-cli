@@ -19,6 +19,8 @@ var (
 		accountId              int
 		sshKeyContent          string
 		reason                 string
+		reasonType             string
+		privateComment         string
 		archived               bool
 		filterId               string
 		filterDisplayName      string
@@ -537,16 +539,21 @@ Arguments:
   user_id                 The numeric ID of the user to suspend
 
 Required Flags:
-  --reason                The reason for suspending the user (required for audit trail)
+  --reason                The reason for suspending the user, recorded as the public comment (required for audit trail)
+
+Optional Flags:
+  --reason-type           The type of suspension: unpaid or custom (default "custom")
+  --private-comment       A private comment recorded with the suspension
 
 Examples:
   metalcloud-cli user suspend 12345 --reason "Policy violation"
+  metalcloud-cli user suspend 12345 --reason "Invoice overdue" --reason-type unpaid --private-comment "Ticket 4521"
   metalcloud-cli user disable 12345 --reason "Account under review"`,
 		SilenceUsage: true,
 		Annotations:  map[string]string{system.REQUIRED_PERMISSION: system.PERMISSION_USERS_WRITE},
 		Args:         cobra.ExactArgs(1),
 		RunE: func(cmd *cobra.Command, args []string) error {
-			return user.Suspend(cmd.Context(), args[0], userFlags.reason)
+			return user.Suspend(cmd.Context(), args[0], userFlags.reasonType, userFlags.reason, userFlags.privateComment)
 		},
 	}
 
@@ -1063,8 +1070,10 @@ func init() {
 
 	// Suspend/Unsuspend
 	userCmd.AddCommand(userSuspendCmd)
-	userSuspendCmd.Flags().StringVar(&userFlags.reason, "reason", "", "The reason for suspending the user.")
+	userSuspendCmd.Flags().StringVar(&userFlags.reason, "reason", "", "The reason for suspending the user, recorded as the public comment.")
 	userSuspendCmd.MarkFlagRequired("reason")
+	userSuspendCmd.Flags().StringVar(&userFlags.reasonType, "reason-type", "custom", "The type of suspension: unpaid or custom.")
+	userSuspendCmd.Flags().StringVar(&userFlags.privateComment, "private-comment", "", "A private comment recorded with the suspension.")
 	userCmd.AddCommand(userUnsuspendCmd)
 
 	// Set password

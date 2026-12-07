@@ -448,7 +448,9 @@ func DeleteSSHKey(ctx context.Context, userId string, keyId string) error {
 	return nil
 }
 
-func Suspend(ctx context.Context, userId string, reason string) error {
+// Suspend suspends a user. reasonType is the API's suspend reason (unpaid or custom); the reason text goes in the
+// public comment, which the API requires.
+func Suspend(ctx context.Context, userId string, reasonType string, publicComment string, privateComment string) error {
 	logger.Get().Info().Msgf("Suspending user '%s'", userId)
 
 	userIdNumber, revision, err := getUserIdAndRevision(ctx, userId)
@@ -456,13 +458,14 @@ func Suspend(ctx context.Context, userId string, reason string) error {
 		return err
 	}
 
-	suspendReason := sdk.UserSuspend{
-		SuspendReason: reason,
+	suspendReason := sdk.NewUserSuspend(reasonType, publicComment)
+	if privateComment != "" {
+		suspendReason.SetSuspendReasonPrivateComment(privateComment)
 	}
 
 	client := api.GetApiClient(ctx)
 
-	suspendInfo, httpRes, err := client.UsersAPI.SuspendUser(ctx, userIdNumber).UserSuspend(suspendReason).IfMatch(revision).Execute()
+	suspendInfo, httpRes, err := client.UsersAPI.SuspendUser(ctx, userIdNumber).UserSuspend(*suspendReason).IfMatch(revision).Execute()
 	if err := response_inspector.InspectResponse(httpRes, err); err != nil {
 		return err
 	}
