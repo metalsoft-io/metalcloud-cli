@@ -11,7 +11,7 @@ link or link aggregation, and carries the custom variables exposed to the
 device configuration templates as bgp_session_custom_variables.
 
 Commands:
-  list, get, create, update, delete, config-example
+  list, get, create, create-bulk, update, delete, config-example
 
 ### Options
 
@@ -38,6 +38,7 @@ Commands:
 * [metalcloud-cli fabric](metalcloud-cli_fabric.md)	 - Manage network fabrics
 * [metalcloud-cli fabric bgp-session config-example](metalcloud-cli_fabric_bgp-session_config-example.md)	 - Show a BGP session configuration example
 * [metalcloud-cli fabric bgp-session create](metalcloud-cli_fabric_bgp-session_create.md)	 - Create a BGP session on a fabric
+* [metalcloud-cli fabric bgp-session create-bulk](metalcloud-cli_fabric_bgp-session_create-bulk.md)	 - Create BGP sessions on many fabric links at once
 * [metalcloud-cli fabric bgp-session delete](metalcloud-cli_fabric_bgp-session_delete.md)	 - Delete a BGP session of a fabric
 * [metalcloud-cli fabric bgp-session get](metalcloud-cli_fabric_bgp-session_get.md)	 - Get one BGP session of a fabric
 * [metalcloud-cli fabric bgp-session list](metalcloud-cli_fabric_bgp-session_list.md)	 - List the BGP sessions of a fabric

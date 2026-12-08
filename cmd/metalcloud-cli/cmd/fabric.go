@@ -32,7 +32,13 @@ var (
 	// fabricBgpSessionFlags and fabricLinkAggregationFlags keep the nested
 	// sub-groups' --config-source separate from the fabric-level one.
 	fabricBgpSessionFlags = struct {
-		configSource string
+		configSource         string
+		allLinks             bool
+		bgpNumbering         string
+		bgpLinkConfiguration string
+		customVariables      []string
+		concurrency          int
+		dryRun               bool
 	}{}
 
 	fabricLinkAggregationFlags = struct {
@@ -1011,7 +1017,7 @@ link or link aggregation, and carries the custom variables exposed to the
 device configuration templates as bgp_session_custom_variables.
 
 Commands:
-  list, get, create, update, delete, config-example`,
+  list, get, create, create-bulk, update, delete, config-example`,
 	}
 
 	fabricBgpSessionListCmd = &cobra.Command{
@@ -1087,6 +1093,59 @@ Examples:
 			}
 
 			return fabric.BgpSessionCreate(cmd.Context(), args[0], config)
+		},
+	}
+
+	fabricBgpSessionCreateBulkCmd = &cobra.Command{
+		Use:     "create-bulk fabric_id [link_id...]",
+		Aliases: []string{"bulk-create", "configure-links"},
+		Short:   "Create BGP sessions on many fabric links at once",
+		Long: `Create a BGP session (the underlay BGP configuration of a link) on many links of
+a network fabric with one command, instead of one 'bgp-session create' per link.
+
+Pick the links either by ID or with --all. --all takes every switch-to-switch
+link of the fabric; it leaves out links to external systems and links that are
+part of a link aggregation (create those with 'bgp-session create' and a
+linkAggregationId). Links that already have a BGP session and links being
+deleted are skipped, so running the command again only fills in what is missing.
+
+Every session gets the same numbering, link configuration and custom variables.
+The sessions are created as draft; run 'fabric deploy' to push them to the switches.
+
+Arguments:
+  fabric_id     The ID or name of the fabric
+  link_id...    IDs of the links to configure (see 'fabric get-links'); not used with --all
+
+Flags:
+  --all                         Configure every switch-to-switch link of the fabric
+  --bgp-numbering               inherited, numbered or unnumbered (default inherited)
+  --bgp-link-configuration      disabled, active or passive (default active)
+  --custom-variable key=value   Custom variable set on every session; repeat for more
+  --concurrency                 How many sessions are created at the same time (default 10)
+  --dry-run                     List the links that would get a session, without creating anything
+
+Examples:
+  # Preview the underlay BGP sessions for every switch-to-switch link
+  metalcloud-cli fabric bgp-session create-bulk my-fabric --all --dry-run
+
+  # Configure every switch-to-switch link as unnumbered, active BGP
+  metalcloud-cli fabric bgp-session create-bulk my-fabric --all --bgp-numbering unnumbered
+
+  # Configure only some links
+  metalcloud-cli fabric bgp-session create-bulk 12345 101 102 103 --bgp-link-configuration passive`,
+		SilenceUsage: true,
+		Annotations:  map[string]string{system.REQUIRED_PERMISSION: system.PERMISSION_NETWORK_FABRICS_WRITE},
+		Args:         cobra.MinimumNArgs(1),
+		RunE: func(cmd *cobra.Command, args []string) error {
+			return fabric.BgpSessionCreateBulk(cmd.Context(), args[0], fabric.BgpSessionBulkOptions{
+				LinkIds:              args[1:],
+				AllLinks:             fabricBgpSessionFlags.allLinks,
+				BgpNumbering:         fabricBgpSessionFlags.bgpNumbering,
+				BgpLinkConfiguration: fabricBgpSessionFlags.bgpLinkConfiguration,
+				CustomVariables:      fabricBgpSessionFlags.customVariables,
+				Concurrency:          fabricBgpSessionFlags.concurrency,
+				DryRun:               fabricBgpSessionFlags.dryRun,
+			})
 		},
 	}
 
@@ -1624,6 +1683,14 @@ func init() {
 	fabricBgpSessionCmd.AddCommand(fabricBgpSessionCreateCmd)
 	fabricBgpSessionCreateCmd.Flags().StringVar(&fabricBgpSessionFlags.configSource, "config-source", "", "Source of the BGP session configuration. Can be 'pipe' or path to a JSON/YAML file.")
 	fabricBgpSessionCreateCmd.MarkFlagsOneRequired("config-source")
+
+	fabricBgpSessionCmd.AddCommand(fabricBgpSessionCreateBulkCmd)
+	fabricBgpSessionCreateBulkCmd.Flags().BoolVar(&fabricBgpSessionFlags.allLinks, "all", false, "Configure every switch-to-switch link of the fabric.")
+	fabricBgpSessionCreateBulkCmd.Flags().StringVar(&fabricBgpSessionFlags.bgpNumbering, "bgp-numbering", "inherited", "BGP numbering: inherited, numbered or unnumbered.")
+	fabricBgpSessionCreateBulkCmd.Flags().StringVar(&fabricBgpSessionFlags.bgpLinkConfiguration, "bgp-link-configuration", "active", "BGP link configuration: disabled, active or passive.")
+	fabricBgpSessionCreateBulkCmd.Flags().StringArrayVar(&fabricBgpSessionFlags.customVariables, "custom-variable", []string{}, "Custom variable (key=value) set on every session. Repeat for more.")
+	fabricBgpSessionCreateBulkCmd.Flags().IntVar(&fabricBgpSessionFlags.concurrency, "concurrency", fabric.DefaultBgpSessionBulkConcurrency, "How many sessions are created at the same time.")
+	fabricBgpSessionCreateBulkCmd.Flags().BoolVar(&fabricBgpSessionFlags.dryRun, "dry-run", false, "List the links that would get a session, without creating anything.")
 
 	fabricBgpSessionCmd.AddCommand(fabricBgpSessionUpdateCmd)
 	fabricBgpSessionUpdateCmd.Flags().StringVar(&fabricBgpSessionFlags.configSource, "config-source", "", "Source of the BGP session configuration. Can be 'pipe' or path to a JSON/YAML file.")

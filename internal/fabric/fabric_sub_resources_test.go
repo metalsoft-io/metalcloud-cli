@@ -1,6 +1,7 @@
 package fabric
 
 import (
+	"bytes"
 	"io"
 	"net/http"
 	"net/http/httptest"
@@ -59,6 +60,7 @@ type subResRequest struct {
 func (r *subResRecorder) wrap(next http.HandlerFunc) http.HandlerFunc {
 	return func(w http.ResponseWriter, req *http.Request) {
 		body, _ := io.ReadAll(req.Body)
+		req.Body = io.NopCloser(bytes.NewReader(body))
 		r.mu.Lock()
 		r.reqs = append(r.reqs, subResRequest{Method: req.Method, Path: req.URL.Path, Body: string(body)})
 		r.mu.Unlock()
