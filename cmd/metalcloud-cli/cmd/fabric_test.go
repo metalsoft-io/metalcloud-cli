@@ -7,6 +7,7 @@ import (
 	"net/http/httptest"
 	"os"
 	"strings"
+	"sync"
 	"testing"
 )
 
@@ -450,4 +451,61 @@ func fabricWriteTempConfig(t *testing.T, body string) string {
 		t.Fatalf("write temp config: %v", err)
 	}
 	return path
+}
+
+func TestFabricBgpSessionCreateBulkPassesFlags(t *testing.T) {
+	link := func(id int) map[string]interface{} {
+		return map[string]interface{}{
+			"id": id, "networkFabricId": 1, "linkType": "point-to-point", "status": "active",
+			"revision": "1", "createdTimestamp": "2024-01-01T00:00:00Z", "updatedTimestamp": "2024-01-01T00:00:00Z",
+		}
+	}
+	var mu sync.Mutex
+	bodies := []string{}
+
+	mux := newMux(allPerms, func(mux *http.ServeMux) {
+		mux.HandleFunc("/api/v2/network-fabrics/1", func(w http.ResponseWriter, r *http.Request) {
+			w.Header().Set("Content-Type", "application/json")
+			_ = json.NewEncoder(w).Encode(fabricItem)
+		})
+		mux.HandleFunc("/api/v2/network-fabrics/1/links", func(w http.ResponseWriter, r *http.Request) {
+			w.Header().Set("Content-Type", "application/json")
+			_ = json.NewEncoder(w).Encode(paginatedList(link(3), link(4)))
+		})
+		mux.HandleFunc("/api/v2/network-fabrics/1/bgp-sessions", func(w http.ResponseWriter, r *http.Request) {
+			w.Header().Set("Content-Type", "application/json")
+			if r.Method != http.MethodPost {
+				_ = json.NewEncoder(w).Encode(paginatedList())
+				return
+			}
+			body, _ := io.ReadAll(r.Body)
+			mu.Lock()
+			bodies = append(bodies, string(body))
+			mu.Unlock()
+			w.WriteHeader(http.StatusCreated)
+			_ = json.NewEncoder(w).Encode(map[string]interface{}{
+				"id": 50, "networkFabricId": 1, "networkFabricLinkId": 3, "name": "BGP-50",
+				"bgpNumbering": "unnumbered", "bgpLinkConfiguration": "active", "status": "draft",
+				"revision": "1", "createdTimestamp": "2024-01-01T00:00:00Z", "updatedTimestamp": "2024-01-01T00:00:00Z",
+			})
+		})
+	})
+	srv := httptest.NewServer(mux)
+	defer srv.Close()
+
+	_, err := runCLI(t, srv, "fabric", "bgp-session", "create-bulk", "1", "--all",
+		"--bgp-numbering", "unnumbered", "--custom-variable", "asn=65000", "--concurrency", "2")
+	if err != nil {
+		t.Fatalf("unexpected error: %v", err)
+	}
+	if len(bodies) != 2 {
+		t.Fatalf("expected 2 create requests, got %d: %v", len(bodies), bodies)
+	}
+	for _, body := range bodies {
+		for _, want := range []string{`"bgpNumbering":"unnumbered"`, `"bgpLinkConfiguration":"active"`, `"asn":"65000"`} {
+			if !strings.Contains(body, want) {
+				t.Errorf("create body missing %s: %s", want, body)
+			}
+		}
+	}
 }
