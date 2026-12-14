@@ -14,7 +14,7 @@ metalcloud-cli site one-liner site_id_or_label [flags]
       --images-tag string          Docker images tag version [33m(default: auto-detected from system version)[0m
       --inband-mode[=true|false]   Install in inband mode
       --registry string            Container registry URL [33m(default: registry.metalsoft.dev)[0m
-      --ssl-hostname string        SSL hostname [33m(default: eveng-qa02.metalcloud.io)[0m
+      --ssl-hostname string        SSL hostname [33m(default: demo.metalcloud.io)[0m
       --tunnel-secret string       MS Tunnel secret for secure connections. When omitted, the configured tunnel shared secret is used.
       --use-podman[=true|false]    Use Podman instead of Docker
 ```
