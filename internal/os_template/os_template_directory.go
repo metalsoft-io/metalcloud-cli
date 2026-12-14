@@ -55,9 +55,17 @@ func getDirectoryTemplateAssets(dirPath string) (map[string]RepositoryTemplateIn
 		return nil, fmt.Errorf("%s is not an accessible local directory", dirPath)
 	}
 
+	// Files are read through an os.Root, so a symlink in the directory cannot pull in a file from
+	// outside it (such as ~/.ssh/id_rsa), and a path swapped for a symlink mid-walk is refused too.
+	root, err := os.OpenRoot(dirPath)
+	if err != nil {
+		return nil, fmt.Errorf("failed to open local directory %s: %w", dirPath, err)
+	}
+	defer root.Close()
+
 	repoMap := make(map[string]RepositoryTemplateInfo)
 
-	err := filepath.WalkDir(dirPath, func(path string, d fs.DirEntry, err error) error {
+	err = filepath.WalkDir(dirPath, func(path string, d fs.DirEntry, err error) error {
 		if err != nil {
 			return err
 		}
@@ -94,9 +102,9 @@ func getDirectoryTemplateAssets(dirPath string) (map[string]RepositoryTemplateIn
 
 		template := repoMap[templatePrefix]
 
-		fileContent, err := os.ReadFile(path)
+		fileContent, err := root.ReadFile(filepath.FromSlash(relPath))
 		if err != nil {
-			return err
+			return fmt.Errorf("%s: %w", relPath, err)
 		}
 
 		if parts[3] == templateFileName {

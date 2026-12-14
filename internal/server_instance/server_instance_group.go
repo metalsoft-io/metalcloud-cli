@@ -412,7 +412,11 @@ func ServerInstanceGroupUpdate(ctx context.Context, serverInstanceGroupId string
 	}
 
 	if instanceCount > 0 {
-		payload.InstanceCount = sdk.PtrInt32(int32(instanceCount))
+		instanceCount32, err := utils.IntToInt32(instanceCount, "instance count")
+		if err != nil {
+			return err
+		}
+		payload.InstanceCount = sdk.PtrInt32(instanceCount32)
 	}
 
 	if osTemplateId > 0 {

@@ -142,9 +142,9 @@ func init() {
 
 	configurationCmd.AddCommand(configurationReplaceCmd)
 	configurationReplaceCmd.Flags().StringVar(&configurationFlags.configSource, "config-source", "", "Source of the new section configuration. Can be 'pipe' or path to a JSON/YAML file.")
-	configurationReplaceCmd.MarkFlagRequired("config-source")
+	configurationReplaceCmd.MarkFlagRequired("config-source") // #nosec G104 -- flag is defined above; only fails for unknown flag names
 
 	configurationCmd.AddCommand(configurationUpdateCmd)
 	configurationUpdateCmd.Flags().StringVar(&configurationFlags.configSource, "config-source", "", "Source of the partial configuration. Can be 'pipe' or path to a JSON/YAML file.")
-	configurationUpdateCmd.MarkFlagRequired("config-source")
+	configurationUpdateCmd.MarkFlagRequired("config-source") // #nosec G104 -- flag is defined above; only fails for unknown flag names
 }

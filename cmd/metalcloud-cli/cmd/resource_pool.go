@@ -517,8 +517,8 @@ func init() {
 	resourcePoolCreateCmd.Flags().StringVar(&resourcePoolFlags.descriptionFlag, "description", "", "Resource pool description")
 
 	// Required flags
-	resourcePoolCreateCmd.MarkFlagRequired("label")
-	resourcePoolCreateCmd.MarkFlagRequired("description")
+	resourcePoolCreateCmd.MarkFlagRequired("label")       // #nosec G104 -- flag is defined above; only fails for unknown flag names
+	resourcePoolCreateCmd.MarkFlagRequired("description") // #nosec G104 -- flag is defined above; only fails for unknown flag names
 
 	// Add flags for update command
 	resourcePoolUpdateCmd.Flags().StringVar(&resourcePoolUpdateFlags.configSource, "config-source", "", "Source of the resource pool update configuration. Can be 'pipe' or path to a JSON file.")

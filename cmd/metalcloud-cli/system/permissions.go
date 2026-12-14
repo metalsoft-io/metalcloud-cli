@@ -171,7 +171,7 @@ const (
 	PERMISSION_EXTERNAL_SYSTEMS_WRITE                                        = "external_systems_write"
 	PERMISSION_DEVICE_AUTH_PROVIDERS_READ                                    = "device_auth_providers_read"
 	PERMISSION_DEVICE_AUTH_PROVIDERS_WRITE                                   = "device_auth_providers_write"
-	PERMISSION_DEVICE_AUTH_PROVIDER_CREDENTIALS_READ                         = "device_auth_provider_credentials_read"
+	PERMISSION_DEVICE_AUTH_PROVIDER_CREDENTIALS_READ                         = "device_auth_provider_credentials_read" // #nosec G101 -- permission name, not a credential
 	PERMISSION_IMPERSONATE                                                   = "impersonate"
 )
 

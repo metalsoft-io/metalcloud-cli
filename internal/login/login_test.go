@@ -741,3 +741,63 @@ func TestSignInServiceAccountFromFileStillFailsWhenTheSessionCannotBeSaved(t *te
 		t.Errorf("err = %v", err)
 	}
 }
+
+func TestCheckBrowserURL(t *testing.T) {
+	ok := []struct{ link, endpoint string }{
+		{"https://ui.example.com/cli-login?code=ABCD-EFGH", "https://api.example.com"},
+		{"HTTPS://ui/cli-login", "https://api"},
+		{"http://ui/cli-login", "http://api"},
+	}
+	for _, c := range ok {
+		if err := checkBrowserURL(c.link, c.endpoint); err != nil {
+			t.Errorf("checkBrowserURL(%q, %q) = %v, want nil", c.link, c.endpoint, err)
+		}
+	}
+	bad := []struct{ link, endpoint string }{
+		{"http://ui/cli-login", "https://api"},
+		{"file:///etc/passwd", "https://api"},
+		{`C:\Windows\System32\calc.exe`, "https://api"},
+		{"/usr/bin/xterm", "https://api"},
+		{"--help", "https://api"},
+		{"javascript:alert(1)", "https://api"},
+		{"ms-settings:", "https://api"},
+		{"https:opaque", "https://api"},
+		{"https://user:pass@ui/cli-login", "https://api"},
+		{"https:///cli-login", "https://api"},
+		{"", "https://api"},
+	}
+	for _, c := range bad {
+		if err := checkBrowserURL(c.link, c.endpoint); err == nil {
+			t.Errorf("checkBrowserURL(%q, %q) = nil, want an error", c.link, c.endpoint)
+		}
+	}
+}
+
+func TestLoginDoesNotOpenAnUnsafeLink(t *testing.T) {
+	useTempSessionsPath(t)
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		switch r.URL.Path {
+		case "/api/v2/cli-login":
+			_, _ = w.Write([]byte(`{"deviceCode":"dev","userCode":"ABCDEFGH","verificationUri":"file:///etc/passwd","expiresIn":600,"interval":0}`))
+		case "/api/v2/cli-login/token":
+			_, _ = w.Write([]byte(`{"status":"approved","token":"tok","expiresTimestamp":"2026-12-01T10:00:00.000Z","user":{"id":7,"email":"me@x.io"}}`))
+		}
+	}))
+	defer srv.Close()
+
+	var opened []string
+	old := openBrowser
+	openBrowser = func(link string) error { opened = append(opened, link); return nil }
+	t.Cleanup(func() { openBrowser = old })
+
+	var out bytes.Buffer
+	if err := Login(context.Background(), Client{Endpoint: srv.URL}, "host", "1.0", false, &out); err != nil {
+		t.Fatal(err)
+	}
+	if len(opened) != 0 {
+		t.Errorf("browser opened with an unsafe link: %v", opened)
+	}
+	if !strings.Contains(out.String(), "Not opening the browser") {
+		t.Errorf("output lacks the refusal:\n%s", out.String())
+	}
+}

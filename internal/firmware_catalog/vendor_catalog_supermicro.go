@@ -5,7 +5,6 @@ import (
 	"context"
 	"encoding/json"
 	"fmt"
-	"io"
 	"os"
 	"path"
 	"path/filepath"
@@ -13,8 +12,13 @@ import (
 	"time"
 
 	"github.com/metalsoft-io/metalcloud-cli/pkg/logger"
+	"github.com/metalsoft-io/metalcloud-cli/pkg/utils"
 	sdk "github.com/metalsoft-io/metalcloud-sdk-go"
 )
+
+// maxSupermicroBinBytes caps the size of a .bin file extracted from a Supermicro zip, so a small
+// crafted archive cannot fill the disk. A variable so tests can lower it.
+var maxSupermicroBinBytes int64 = 4 << 30 // 4 GiB
 
 // supermicroFirmwareComponent represents a firmware component in the Supermicro catalog
 type supermicroFirmwareComponent struct {
@@ -287,7 +291,7 @@ func (vc *VendorCatalog) extractBinFileFromZip(zipPath string, zipFileName strin
 	}
 
 	extractDir := filepath.Join(vc.VendorLocalBinariesPath, ".extracted")
-	if err := os.MkdirAll(extractDir, 0755); err != nil {
+	if err := os.MkdirAll(extractDir, 0755); err != nil { // #nosec G301 -- folder for firmware binaries, not secrets
 		return "", fmt.Errorf("failed to create extraction directory: %v", err)
 	}
 
@@ -300,7 +304,7 @@ func (vc *VendorCatalog) extractBinFileFromZip(zipPath string, zipFileName strin
 	}
 	defer root.Close()
 
-	binFilePath := filepath.Join(extractDir, binFile.Name)
+	binFilePath := filepath.Join(extractDir, binFile.Name) // #nosec G305 -- path is only logged; the entry is opened through os.Root
 
 	if _, err := root.Stat(binFile.Name); err == nil {
 		logger.Get().Debug().Msgf("Using cached extracted file: %s", binFilePath)
@@ -321,7 +325,10 @@ func (vc *VendorCatalog) extractBinFileFromZip(zipPath string, zipFileName strin
 	}
 	defer dstFile.Close()
 
-	if _, err := io.Copy(dstFile, srcFile); err != nil {
+	if _, err := utils.CopyLimited(dstFile, srcFile, maxSupermicroBinBytes); err != nil {
+		// Remove the partial file: it would otherwise be taken as a cached extraction next time.
+		_ = dstFile.Close()
+		_ = root.Remove(binFile.Name)
 		return "", fmt.Errorf("failed to extract file: %v", err)
 	}
 

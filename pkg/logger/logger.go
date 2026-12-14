@@ -32,7 +32,7 @@ func Init() error {
 		return nil
 	}
 
-	outputFile, err := os.OpenFile(outputFilePath, os.O_CREATE|os.O_WRONLY|os.O_APPEND, 0o640)
+	outputFile, err := os.OpenFile(outputFilePath, os.O_CREATE|os.O_WRONLY|os.O_APPEND, 0o640) // #nosec G302,G304 -- log path from the user's config; the log holds no secret values
 	if err != nil {
 		return fmt.Errorf("failed to open log file '%s': %v", outputFilePath, err)
 	}

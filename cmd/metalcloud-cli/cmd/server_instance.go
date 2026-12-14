@@ -1550,7 +1550,7 @@ func init() {
 
 	serverInstanceGroupCmd.AddCommand(serverInstanceGroupUpdateMetaCmd)
 	serverInstanceGroupUpdateMetaCmd.Flags().StringVar(&serverInstanceGroupFlags.configSource, "config-source", "", "Source of the metadata. Can be 'pipe' or path to a JSON/YAML file.")
-	serverInstanceGroupUpdateMetaCmd.MarkFlagRequired("config-source")
+	serverInstanceGroupUpdateMetaCmd.MarkFlagRequired("config-source") // #nosec G104 -- flag is defined above; only fails for unknown flag names
 
 	serverInstanceGroupCmd.AddCommand(serverInstanceGroupDeleteCmd)
 
@@ -1612,7 +1612,7 @@ func init() {
 
 	serverInstanceGroupACLCmd.AddCommand(serverInstanceGroupACLUpdateCmd)
 	serverInstanceGroupACLUpdateCmd.Flags().StringVar(&serverInstanceGroupFlags.configSource, "config-source", "", "Source of the updated rule. Can be 'pipe' or path to a JSON/YAML file.")
-	serverInstanceGroupACLUpdateCmd.MarkFlagRequired("config-source")
+	serverInstanceGroupACLUpdateCmd.MarkFlagRequired("config-source") // #nosec G104 -- flag is defined above; only fails for unknown flag names
 
 	serverInstanceGroupACLCmd.AddCommand(serverInstanceGroupACLRemoveCmd)
 
@@ -1654,11 +1654,11 @@ func init() {
 
 	serverInstanceCmd.AddCommand(serverInstanceUpdateConfigCmd)
 	serverInstanceUpdateConfigCmd.Flags().StringVar(&serverInstanceFlags.configSource, "config-source", "", "Source of the updated configuration. Can be 'pipe' or path to a JSON/YAML file.")
-	serverInstanceUpdateConfigCmd.MarkFlagRequired("config-source")
+	serverInstanceUpdateConfigCmd.MarkFlagRequired("config-source") // #nosec G104 -- flag is defined above; only fails for unknown flag names
 
 	serverInstanceCmd.AddCommand(serverInstanceUpdateMetaCmd)
 	serverInstanceUpdateMetaCmd.Flags().StringVar(&serverInstanceFlags.configSource, "config-source", "", "Source of the metadata. Can be 'pipe' or path to a JSON/YAML file.")
-	serverInstanceUpdateMetaCmd.MarkFlagRequired("config-source")
+	serverInstanceUpdateMetaCmd.MarkFlagRequired("config-source") // #nosec G104 -- flag is defined above; only fails for unknown flag names
 
 	serverInstanceCmd.AddCommand(serverInstancePowerCmd)
 	serverInstancePowerCmd.AddCommand(serverInstancePowerStatusCmd)
@@ -1682,7 +1682,7 @@ func init() {
 
 	serverInstanceCmd.AddCommand(serverInstanceUpdateInterfaceConfigCmd)
 	serverInstanceUpdateInterfaceConfigCmd.Flags().StringVar(&serverInstanceFlags.configSource, "config-source", "", "Source of the updated interface configuration. Can be 'pipe' or path to a JSON/YAML file.")
-	serverInstanceUpdateInterfaceConfigCmd.MarkFlagRequired("config-source")
+	serverInstanceUpdateInterfaceConfigCmd.MarkFlagRequired("config-source") // #nosec G104 -- flag is defined above; only fails for unknown flag names
 
 	serverInstanceCmd.AddCommand(serverInstanceOSInstallationDataCmd)
 	serverInstanceOSInstallationDataCmd.Flags().StringVar(&serverInstanceFlags.usage, "usage", "", "Restrict the returned values to one usage type.")

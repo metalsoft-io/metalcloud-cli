@@ -554,7 +554,7 @@ func (r *runner) ensureSubnet(subnet *Subnet, tags map[string]string, name strin
 	}
 	created, err := r.client.CreateSubnet(SubnetCreate{
 		NetworkAddress: subnet.NetworkAddress,
-		PrefixLength:   int32(subnet.PrefixLength),
+		PrefixLength:   int32(subnet.PrefixLength), // #nosec G115 -- prefix length is 0-32, computed by the package
 		Name:           name,
 		Tags:           tags,
 	})

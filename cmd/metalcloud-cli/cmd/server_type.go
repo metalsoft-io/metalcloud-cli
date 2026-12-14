@@ -339,7 +339,7 @@ func init() {
 	serverTypeStatisticsCmd.Flags().IntVar(&serverTypeFlags.statisticsUserId, "user-id", 0, "Only count the resources owned by this user ID.")
 	serverTypeStatisticsCmd.Flags().IntVar(&serverTypeFlags.statisticsMaxResults, "max-results-per-server-type", 0, "Maximum number of servers returned per server type.")
 	serverTypeStatisticsCmd.Flags().IntVar(&serverTypeFlags.statisticsInstanceArrayId, "instance-array-id", 0, "Treat only the active instances of this instance array as available.")
-	serverTypeStatisticsCmd.MarkFlagRequired("site-id")
+	serverTypeStatisticsCmd.MarkFlagRequired("site-id") // #nosec G104 -- flag is defined above; only fails for unknown flag names
 
 	serverTypeCmd.AddCommand(serverTypeConfigExampleCmd)
 	serverTypeCmd.AddCommand(serverTypeUpdateConfigExampleCmd)

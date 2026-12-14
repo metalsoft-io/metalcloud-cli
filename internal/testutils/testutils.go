@@ -91,8 +91,8 @@ func MultiPageServer(path string, pages []any) *httptest.Server {
 		if idx >= len(pages) {
 			idx = len(pages) - 1
 		}
-		total := int32(len(pages))
-		current := int32(idx + 1)
+		total := int32(len(pages)) // #nosec G115 -- test helper; page counts are tiny
+		current := int32(idx + 1)  // #nosec G115 -- test helper; page counts are tiny
 		resp := PaginatedResponse(pages[idx], current, total)
 		w.Header().Set("Content-Type", "application/json")
 		_ = json.NewEncoder(w).Encode(resp)

@@ -489,7 +489,7 @@ func init() {
 	v.AddConfigPath(system.ConfigPath3)
 	v.SetEnvPrefix(system.ConfigPrefix)
 	v.AutomaticEnv()
-	v.ReadInConfig() //nolint:errcheck
+	_ = v.ReadInConfig() // a missing or unreadable config file is allowed here
 
 	if endpoint := v.GetString(system.ConfigEndpoint); endpoint != "" {
 		if u, err := url.Parse(endpoint); err == nil && u.Hostname() != "" {
@@ -516,7 +516,7 @@ func init() {
 
 	siteCmd.AddCommand(siteUpdateConfigCmd)
 	siteUpdateConfigCmd.Flags().StringVar(&siteFlags.configSource, "config-source", "", "Source of the site configuration. Can be 'pipe' for stdin or path to a JSON file (required).")
-	siteUpdateConfigCmd.MarkFlagRequired("config-source")
+	siteUpdateConfigCmd.MarkFlagRequired("config-source") // #nosec G104 -- flag is defined above; only fails for unknown flag names
 
 	siteCmd.AddCommand(siteStatisticsCmd)
 

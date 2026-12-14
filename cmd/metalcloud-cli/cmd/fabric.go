@@ -1575,7 +1575,7 @@ func init() {
 	fabricCmd.AddCommand(fabricImportDevicesCmd)
 	fabricImportDevicesCmd.Flags().StringVar(&fabricFlags.configSource, "config-source", "", "Source of the switch import file. Can be 'pipe' or path to a YAML/JSON file.")
 	fabricImportDevicesCmd.Flags().BoolVar(&fabricFlags.dryRun, "dry-run", false, "Report the plan without creating or attaching anything.")
-	fabricImportDevicesCmd.MarkFlagRequired("config-source")
+	fabricImportDevicesCmd.MarkFlagRequired("config-source") // #nosec G104 -- flag is defined above; only fails for unknown flag names
 
 	fabricCmd.AddCommand(fabricDevicesGetCmd)
 	fabricCmd.AddCommand(fabricDevicesAddCmd)

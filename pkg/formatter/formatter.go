@@ -590,13 +590,13 @@ func formatIntegerValueWithFormat(value interface{}, formatAsId bool) string {
 		num = i
 		found = true
 	} else if i, ok := value.(uint64); ok {
-		num = int64(i)
+		num = int64(i) // #nosec G115 -- display-only; values above MaxInt64 do not occur
 		found = true
 	} else if i, ok := value.(int); ok {
 		num = int64(i)
 		found = true
 	} else if i, ok := value.(uint); ok {
-		num = int64(i)
+		num = int64(i) // #nosec G115 -- display-only; values above MaxInt64 do not occur
 		found = true
 	} else if i, ok := value.(int32); ok {
 		num = int64(i)

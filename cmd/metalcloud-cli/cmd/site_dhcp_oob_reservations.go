@@ -221,7 +221,7 @@ func countTrue(vals ...bool) int {
 }
 
 func readJSONFile(path string) ([]byte, error) {
-	data, err := os.ReadFile(path)
+	data, err := os.ReadFile(path) // #nosec G304 -- path comes from the CLI user's flags or config
 	if err != nil {
 		return nil, fmt.Errorf("failed to read file '%s': %w", path, err)
 	}

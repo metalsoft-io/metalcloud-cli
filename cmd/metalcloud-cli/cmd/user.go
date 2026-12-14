@@ -1042,7 +1042,7 @@ func init() {
 	// User create bulk
 	userCmd.AddCommand(userCreateBulkCmd)
 	userCreateBulkCmd.Flags().StringVar(&userFlags.configSource, "config-source", "", "Source of the bulk user configuration. Can be 'pipe' or path to a JSON/YAML file with an array of user configs.")
-	userCreateBulkCmd.MarkFlagRequired("config-source")
+	userCreateBulkCmd.MarkFlagRequired("config-source") // #nosec G104 -- flag is defined above; only fails for unknown flag names
 
 	// User archive/unarchive
 	userCmd.AddCommand(userArchiveCmd)
@@ -1059,19 +1059,19 @@ func init() {
 	// Change account
 	userCmd.AddCommand(userChangeAccountCmd)
 	userChangeAccountCmd.Flags().IntVar(&userFlags.accountId, "account-id", 0, "The ID of the account to move the user to.")
-	userChangeAccountCmd.MarkFlagRequired("account-id")
+	userChangeAccountCmd.MarkFlagRequired("account-id") // #nosec G104 -- flag is defined above; only fails for unknown flag names
 
 	// SSH Keys
 	userCmd.AddCommand(userSshKeysGetCmd)
 	userCmd.AddCommand(userSshKeyAddCmd)
 	userSshKeyAddCmd.Flags().StringVar(&userFlags.sshKeyContent, "key", "", "The content of the SSH key.")
-	userSshKeyAddCmd.MarkFlagRequired("key")
+	userSshKeyAddCmd.MarkFlagRequired("key") // #nosec G104 -- flag is defined above; only fails for unknown flag names
 	userCmd.AddCommand(userSshKeyDeleteCmd)
 
 	// Suspend/Unsuspend
 	userCmd.AddCommand(userSuspendCmd)
 	userSuspendCmd.Flags().StringVar(&userFlags.reason, "reason", "", "The reason for suspending the user, recorded as the public comment.")
-	userSuspendCmd.MarkFlagRequired("reason")
+	userSuspendCmd.MarkFlagRequired("reason") // #nosec G104 -- flag is defined above; only fails for unknown flag names
 	userSuspendCmd.Flags().StringVar(&userFlags.reasonType, "reason-type", "custom", "The type of suspension: unpaid or custom.")
 	userSuspendCmd.Flags().StringVar(&userFlags.privateComment, "private-comment", "", "A private comment recorded with the suspension.")
 	userCmd.AddCommand(userUnsuspendCmd)
@@ -1079,7 +1079,7 @@ func init() {
 	// Set password
 	userCmd.AddCommand(userSetPasswordCmd)
 	userSetPasswordCmd.Flags().StringVar(&userFlags.password, "password", "", "The new password to set for the user.")
-	userSetPasswordCmd.MarkFlagRequired("password")
+	userSetPasswordCmd.MarkFlagRequired("password") // #nosec G104 -- flag is defined above; only fails for unknown flag names
 
 	// User configuration and metadata
 	userCmd.AddCommand(userConfigGetCmd)
@@ -1118,7 +1118,7 @@ func init() {
 	userCmd.AddCommand(userInitiatePasswordResetCmd)
 	userInitiatePasswordResetCmd.Flags().StringVar(&userFlags.email, "email", "", "The e-mail address of the account to reset.")
 	userInitiatePasswordResetCmd.Flags().StringVar(&userFlags.redirectUrl, "redirect-url", "", "URL the user is redirected to after resetting the password.")
-	userInitiatePasswordResetCmd.MarkFlagRequired("email")
+	userInitiatePasswordResetCmd.MarkFlagRequired("email") // #nosec G104 -- flag is defined above; only fails for unknown flag names
 
 	// Self-service: permissions
 	userCmd.AddCommand(userPermissionsCmd)
@@ -1126,9 +1126,9 @@ func init() {
 	// Self-service: e-mail verification and password reset callbacks
 	userCmd.AddCommand(userVerifyEmailCmd)
 	userVerifyEmailCmd.Flags().StringVar(&userFlags.callbackToken, "token", "", "The e-mail verification token.")
-	userVerifyEmailCmd.MarkFlagRequired("token")
+	userVerifyEmailCmd.MarkFlagRequired("token") // #nosec G104 -- flag is defined above; only fails for unknown flag names
 
 	userCmd.AddCommand(userResetPasswordCmd)
 	userResetPasswordCmd.Flags().StringVar(&userFlags.callbackToken, "token", "", "The password reset token.")
-	userResetPasswordCmd.MarkFlagRequired("token")
+	userResetPasswordCmd.MarkFlagRequired("token") // #nosec G104 -- flag is defined above; only fails for unknown flag names
 }

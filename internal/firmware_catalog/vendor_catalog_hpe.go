@@ -73,7 +73,7 @@ func (vc *VendorCatalog) processHpeCatalog(ctx context.Context) error {
 			return fmt.Errorf("failed to create temp file: %v", err)
 		}
 		defer os.Remove(tempFile.Name())
-		tempFile.Close()
+		tempFile.Close() // #nosec G104 -- empty temp file closed only to reuse its name
 
 		localPath = tempFile.Name()
 
@@ -84,7 +84,7 @@ func (vc *VendorCatalog) processHpeCatalog(ctx context.Context) error {
 		}
 	}
 
-	jsonFile, err := os.Open(localPath)
+	jsonFile, err := os.Open(localPath) // #nosec G304 -- path comes from the CLI user's flags or config
 	if err != nil {
 		return err
 	}

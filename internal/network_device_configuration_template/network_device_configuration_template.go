@@ -320,7 +320,7 @@ func NetworkDeviceConfigurationTemplateExportLibrary(ctx context.Context, librar
 		return err
 	}
 
-	if err := os.MkdirAll(dir, 0o755); err != nil {
+	if err := os.MkdirAll(dir, 0o755); err != nil { // #nosec G301 -- exported template library meant to be shared
 		return fmt.Errorf("failed to create output directory %q: %w", dir, err)
 	}
 
@@ -351,7 +351,7 @@ func NetworkDeviceConfigurationTemplateExportLibrary(ctx context.Context, librar
 		data = append(data, '\n')
 
 		name := fmt.Sprintf("template-%d.json", t.Id)
-		if err := os.WriteFile(filepath.Join(dir, name), data, 0o644); err != nil {
+		if err := os.WriteFile(filepath.Join(dir, name), data, 0o644); err != nil { // #nosec G306 -- exported template library meant to be shared
 			return fmt.Errorf("failed to write %q: %w", name, err)
 		}
 		exported++

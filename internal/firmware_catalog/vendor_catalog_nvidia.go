@@ -92,7 +92,7 @@ func nvidiaBinaries(manifest *NvidiaBundleManifest, repoUrl *url.URL, releaseDat
 		if manifestUrl := manifest.DownloadUrls[packageFile]; manifestUrl != "" {
 			return manifestUrl
 		}
-		return repoUrl.JoinPath(packageFile).String()
+		return repoUrl.JoinPath(packageFile).String() // #nosec G125 -- JoinPath cleans ../ and keeps the host
 	}
 	platforms := []sdk.ServerFirmwareBinaryVendorSupportedSystems{}
 	for _, platform := range manifest.TargetPlatforms {

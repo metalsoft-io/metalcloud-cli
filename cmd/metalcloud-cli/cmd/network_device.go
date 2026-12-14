@@ -605,15 +605,15 @@ func init() {
 
 	networkDeviceCmd.AddCommand(networkDeviceCreateCmd)
 	networkDeviceCreateCmd.Flags().StringVar(&networkDeviceFlags.configSource, "config-source", "", "Source of the new network device configuration. Can be 'pipe' or path to a JSON file.")
-	networkDeviceCreateCmd.MarkFlagRequired("config-source")
+	networkDeviceCreateCmd.MarkFlagRequired("config-source") // #nosec G104 -- flag is defined above; only fails for unknown flag names
 
 	networkDeviceCmd.AddCommand(networkDeviceCreateBulkCmd)
 	networkDeviceCreateBulkCmd.Flags().StringVar(&networkDeviceFlags.configSource, "config-source", "", "Source of the bulk network device configuration. Can be 'pipe' or path to a JSON/YAML file containing a list of devices.")
-	networkDeviceCreateBulkCmd.MarkFlagRequired("config-source")
+	networkDeviceCreateBulkCmd.MarkFlagRequired("config-source") // #nosec G104 -- flag is defined above; only fails for unknown flag names
 
 	networkDeviceCmd.AddCommand(networkDeviceUpdateCmd)
 	networkDeviceUpdateCmd.Flags().StringVar(&networkDeviceFlags.configSource, "config-source", "", "Source of the network device configuration updates. Can be 'pipe' or path to a JSON file.")
-	networkDeviceUpdateCmd.MarkFlagRequired("config-source")
+	networkDeviceUpdateCmd.MarkFlagRequired("config-source") // #nosec G104 -- flag is defined above; only fails for unknown flag names
 
 	networkDeviceCmd.AddCommand(networkDeviceDeleteCmd)
 
@@ -635,7 +635,7 @@ func init() {
 	networkDeviceUpdatePortConfigCmd.Flags().StringVar(&networkDeviceFlags.portId, "port-id", "", "Numeric interface id of the port to configure.")
 	networkDeviceUpdatePortConfigCmd.Flags().BoolVar(&networkDeviceFlags.portEnabled, "enabled", false, "Whether the port should be enabled.")
 	networkDeviceUpdatePortConfigCmd.Flags().StringVar(&networkDeviceFlags.portDescription, "description", "", "Interface description text.")
-	networkDeviceUpdatePortConfigCmd.MarkFlagRequired("port-id")
+	networkDeviceUpdatePortConfigCmd.MarkFlagRequired("port-id") // #nosec G104 -- flag is defined above; only fails for unknown flag names
 	networkDeviceUpdatePortConfigCmd.MarkFlagsOneRequired("enabled", "description")
 
 	networkDeviceCmd.AddCommand(networkDeviceAddPortIpCmd)
@@ -643,9 +643,9 @@ func init() {
 	networkDeviceAddPortIpCmd.Flags().StringVar(&networkDeviceFlags.portIpFamily, "family", "ipv4", "Address family: ipv4 or ipv6.")
 	networkDeviceAddPortIpCmd.Flags().StringVar(&networkDeviceFlags.portIpAddress, "address", "", "IP address to add (without prefix).")
 	networkDeviceAddPortIpCmd.Flags().Int32Var(&networkDeviceFlags.portIpPrefix, "prefix", 0, "Prefix length (e.g. 32 for a loopback /32).")
-	networkDeviceAddPortIpCmd.MarkFlagRequired("port-id")
-	networkDeviceAddPortIpCmd.MarkFlagRequired("address")
-	networkDeviceAddPortIpCmd.MarkFlagRequired("prefix")
+	networkDeviceAddPortIpCmd.MarkFlagRequired("port-id") // #nosec G104 -- flag is defined above; only fails for unknown flag names
+	networkDeviceAddPortIpCmd.MarkFlagRequired("address") // #nosec G104 -- flag is defined above; only fails for unknown flag names
+	networkDeviceAddPortIpCmd.MarkFlagRequired("prefix")  // #nosec G104 -- flag is defined above; only fails for unknown flag names
 
 	networkDeviceCmd.AddCommand(networkDeviceResetCmd)
 
@@ -2025,7 +2025,7 @@ func init() {
 
 	networkDevicePortCmd.AddCommand(networkDevicePortAddCmd)
 	networkDevicePortAddCmd.Flags().StringVar(&networkDeviceSubFlags.configSource, "config-source", "", "Source of the new interface configuration. Can be 'pipe' or path to a JSON file.")
-	networkDevicePortAddCmd.MarkFlagRequired("config-source")
+	networkDevicePortAddCmd.MarkFlagRequired("config-source") // #nosec G104 -- flag is defined above; only fails for unknown flag names
 
 	networkDevicePortCmd.AddCommand(networkDevicePortConfigExampleCmd)
 	networkDevicePortCmd.AddCommand(networkDevicePortRemoveCmd)
@@ -2039,7 +2039,7 @@ func init() {
 
 	networkDevicePortIpCmd.AddCommand(networkDevicePortIpReplaceCmd)
 	networkDevicePortIpReplaceCmd.Flags().StringVar(&networkDeviceSubFlags.configSource, "config-source", "", "Source of the address list. Can be 'pipe' or path to a JSON file.")
-	networkDevicePortIpReplaceCmd.MarkFlagRequired("config-source")
+	networkDevicePortIpReplaceCmd.MarkFlagRequired("config-source") // #nosec G104 -- flag is defined above; only fails for unknown flag names
 
 	networkDevicePortIpCmd.AddCommand(networkDevicePortIpConfigExampleCmd)
 
@@ -2055,11 +2055,11 @@ func init() {
 
 	networkDeviceBreakoutCmd.AddCommand(networkDeviceBreakoutCreateCmd)
 	networkDeviceBreakoutCreateCmd.Flags().StringVar(&networkDeviceSubFlags.configSource, "config-source", "", "Source of the new breakout configuration. Can be 'pipe' or path to a JSON file.")
-	networkDeviceBreakoutCreateCmd.MarkFlagRequired("config-source")
+	networkDeviceBreakoutCreateCmd.MarkFlagRequired("config-source") // #nosec G104 -- flag is defined above; only fails for unknown flag names
 
 	networkDeviceBreakoutCmd.AddCommand(networkDeviceBreakoutUpdateConfigCmd)
 	networkDeviceBreakoutUpdateConfigCmd.Flags().StringVar(&networkDeviceSubFlags.configSource, "config-source", "", "Source of the breakout group configuration. Can be 'pipe' or path to a JSON file.")
-	networkDeviceBreakoutUpdateConfigCmd.MarkFlagRequired("config-source")
+	networkDeviceBreakoutUpdateConfigCmd.MarkFlagRequired("config-source") // #nosec G104 -- flag is defined above; only fails for unknown flag names
 
 	networkDeviceBreakoutCmd.AddCommand(networkDeviceBreakoutDeleteCmd)
 	networkDeviceBreakoutCmd.AddCommand(networkDeviceBreakoutConfigExampleCmd)
@@ -2076,7 +2076,7 @@ func init() {
 
 	networkDeviceSecretCmd.AddCommand(networkDeviceSecretSetCmd)
 	networkDeviceSecretSetCmd.Flags().StringVar(&networkDeviceSubFlags.secretValue, "value", "", "The secret value to store.")
-	networkDeviceSecretSetCmd.MarkFlagRequired("value")
+	networkDeviceSecretSetCmd.MarkFlagRequired("value") // #nosec G104 -- flag is defined above; only fails for unknown flag names
 
 	networkDeviceSecretCmd.AddCommand(networkDeviceSecretGetCredentialsCmd)
 	networkDeviceSecretCmd.AddCommand(networkDeviceSecretRemoveCmd)
@@ -2131,7 +2131,7 @@ func init() {
 
 	networkDeviceCmd.AddCommand(networkDeviceReProvisionCmd)
 	networkDeviceReProvisionCmd.Flags().StringVar(&networkDeviceSubFlags.reprovisionType, "type", "", "The type of re-provisioning to perform.")
-	networkDeviceReProvisionCmd.MarkFlagRequired("type")
+	networkDeviceReProvisionCmd.MarkFlagRequired("type") // #nosec G104 -- flag is defined above; only fails for unknown flag names
 
 	networkDeviceCmd.AddCommand(networkDeviceReturnToPlannedCmd)
 	networkDeviceReturnToPlannedCmd.Flags().StringVar(&networkDeviceSubFlags.configSource, "config-source", "", "Source of the return configuration. Can be 'pipe' or path to a JSON file.")
@@ -2143,7 +2143,7 @@ func init() {
 
 	networkDeviceCmd.AddCommand(networkDeviceRunExtensionCmd)
 	networkDeviceRunExtensionCmd.Flags().StringVar(&networkDeviceSubFlags.configSource, "config-source", "", "Source of the extension invocation. Can be 'pipe' or path to a JSON file.")
-	networkDeviceRunExtensionCmd.MarkFlagRequired("config-source")
+	networkDeviceRunExtensionCmd.MarkFlagRequired("config-source") // #nosec G104 -- flag is defined above; only fails for unknown flag names
 
 	networkDeviceCmd.AddCommand(networkDeviceRunExtensionConfigExampleCmd)
 
@@ -2156,7 +2156,7 @@ func init() {
 
 	networkDeviceVendorCmd.AddCommand(networkDeviceVendorUpdateCmd)
 	networkDeviceVendorUpdateCmd.Flags().StringVar(&networkDeviceSubFlags.configSource, "config-source", "", "Source of the vendor configuration. Can be 'pipe' or path to a JSON file.")
-	networkDeviceVendorUpdateCmd.MarkFlagRequired("config-source")
+	networkDeviceVendorUpdateCmd.MarkFlagRequired("config-source") // #nosec G104 -- flag is defined above; only fails for unknown flag names
 
 	networkDeviceVendorCmd.AddCommand(networkDeviceVendorConfigExampleCmd)
 

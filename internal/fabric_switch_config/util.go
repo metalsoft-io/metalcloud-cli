@@ -39,7 +39,7 @@ func ipv4ToUint(s string) (uint32, bool) {
 }
 
 func uintToIpv4(v uint32) string {
-	return fmt.Sprintf("%d.%d.%d.%d", byte(v>>24), byte(v>>16), byte(v>>8), byte(v))
+	return fmt.Sprintf("%d.%d.%d.%d", byte(v>>24), byte(v>>16), byte(v>>8), byte(v)) // #nosec G115 -- byte() deliberately takes the low 8 bits of each octet
 }
 
 // ipv4Network is a parsed CIDR (base address + prefix length).

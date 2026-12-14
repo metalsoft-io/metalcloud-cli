@@ -208,7 +208,7 @@ func (vc *VendorCatalog) readLenovoCatalog(machineType string, serialNumber stri
 	if fileExists {
 		logger.Get().Info().Msgf("Reading local Lenovo catalog %s", localCatalogPath)
 
-		content, err := os.ReadFile(localCatalogPath)
+		content, err := os.ReadFile(localCatalogPath) // #nosec G304 -- path comes from the CLI user's flags or config
 		if err != nil {
 			return nil, err
 		}

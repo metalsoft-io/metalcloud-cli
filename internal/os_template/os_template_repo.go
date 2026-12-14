@@ -47,14 +47,14 @@ func getOsTemplateRepositoryAssets(ctx context.Context, repoUrl string, repoUser
 		return nil, fmt.Errorf("failed to clone OS template repository: %w", err)
 	}
 
-	return getRepositoryTemplateAssets(tree), nil
+	return getRepositoryTemplateAssets(tree)
 }
 
-func getRepositoryTemplateAssets(tree *object.Tree) map[string]RepositoryTemplateInfo {
+func getRepositoryTemplateAssets(tree *object.Tree) (map[string]RepositoryTemplateInfo, error) {
 	repoMap := make(map[string]RepositoryTemplateInfo)
 
 	files := tree.Files()
-	files.ForEach(func(file *object.File) error {
+	err := files.ForEach(func(file *object.File) error {
 		if file.Mode.IsRegular() {
 			if strings.Count(file.Name, "/") == 3 {
 				parts := strings.Split(file.Name, "/")
@@ -119,7 +119,11 @@ func getRepositoryTemplateAssets(tree *object.Tree) map[string]RepositoryTemplat
 		return nil
 	})
 
-	return repoMap
+	if err != nil {
+		return nil, fmt.Errorf("failed to read OS template repository: %w", err)
+	}
+
+	return repoMap, nil
 }
 
 func processTemplateContent(repoTemplate *RepositoryTemplateInfo) error {

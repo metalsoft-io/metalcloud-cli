@@ -164,11 +164,11 @@ func init() {
 
 	siteDeviceAuthProviderCmd.AddCommand(siteDeviceAuthProviderCreateCmd)
 	siteDeviceAuthProviderCreateCmd.Flags().StringVar(&deviceAuthProviderFlags.configSource, "config-source", "", "Source of the new device auth provider configuration. Can be 'pipe' or path to a JSON file.")
-	siteDeviceAuthProviderCreateCmd.MarkFlagRequired("config-source")
+	siteDeviceAuthProviderCreateCmd.MarkFlagRequired("config-source") // #nosec G104 -- flag is defined above; only fails for unknown flag names
 
 	siteDeviceAuthProviderCmd.AddCommand(siteDeviceAuthProviderUpdateCmd)
 	siteDeviceAuthProviderUpdateCmd.Flags().StringVar(&deviceAuthProviderFlags.configSource, "config-source", "", "Source of the device auth provider updates. Can be 'pipe' or path to a JSON file.")
-	siteDeviceAuthProviderUpdateCmd.MarkFlagRequired("config-source")
+	siteDeviceAuthProviderUpdateCmd.MarkFlagRequired("config-source") // #nosec G104 -- flag is defined above; only fails for unknown flag names
 
 	siteDeviceAuthProviderCmd.AddCommand(siteDeviceAuthProviderDeleteCmd)
 
@@ -176,7 +176,7 @@ func init() {
 
 	siteDeviceAuthProviderCmd.AddCommand(siteDeviceAuthProviderUpdateSharedSecretCmd)
 	siteDeviceAuthProviderUpdateSharedSecretCmd.Flags().StringVar(&deviceAuthProviderFlags.sharedSecret, "secret", "", "The new shared secret value.")
-	siteDeviceAuthProviderUpdateSharedSecretCmd.MarkFlagRequired("secret")
+	siteDeviceAuthProviderUpdateSharedSecretCmd.MarkFlagRequired("secret") // #nosec G104 -- flag is defined above; only fails for unknown flag names
 
 	siteDeviceAuthProviderCmd.AddCommand(siteDeviceAuthProviderConfigExampleCmd)
 }

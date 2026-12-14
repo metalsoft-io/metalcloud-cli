@@ -20,6 +20,7 @@ import (
 	"github.com/metalsoft-io/metalcloud-cli/pkg/api"
 	"github.com/metalsoft-io/metalcloud-cli/pkg/logger"
 	"github.com/metalsoft-io/metalcloud-cli/pkg/response_inspector"
+	"github.com/metalsoft-io/metalcloud-cli/pkg/utils"
 	sdk "github.com/metalsoft-io/metalcloud-sdk-go"
 	"github.com/pkg/sftp"
 	"golang.org/x/crypto/ssh"
@@ -302,7 +303,7 @@ func (vc *VendorCatalog) CreateMetalsoftCatalog(ctx context.Context) error {
 
 		var hostKeyCallback ssh.HostKeyCallback
 		if vc.IgnoreHostKeyCheck {
-			hostKeyCallback = ssh.InsecureIgnoreHostKey()
+			hostKeyCallback = ssh.InsecureIgnoreHostKey() // #nosec G106 -- only with --ignore-host-key-check, off by default
 		} else {
 			hostKeyCallback, err = knownhosts.New(vc.KnownHostsPath)
 			if err != nil {
@@ -368,7 +369,7 @@ func (vc *VendorCatalog) CreateMetalsoftCatalog(ctx context.Context) error {
 
 		// Set the binary URL in the repo
 		if repoUrl != nil {
-			binary.CacheDownloadUrl = sdk.PtrString(repoUrl.JoinPath(*binary.ExternalId).String())
+			binary.CacheDownloadUrl = sdk.PtrString(repoUrl.JoinPath(*binary.ExternalId).String()) // #nosec G125 -- JoinPath cleans ../ and keeps the host; disk and SFTP paths go through validateBinaryExternalId
 		} else {
 			binary.CacheDownloadUrl = nil
 		}
@@ -512,7 +513,7 @@ func (vc *VendorCatalog) downloadBinary(binary *sdk.FirmwareBinary) (string, err
 			// Create the directory if it doesn't exist
 			logger.Get().Debug().Msgf("Vendor local binaries path %s does not exist, creating it", vc.VendorLocalBinariesPath)
 
-			err = os.MkdirAll(vc.VendorLocalBinariesPath, 0755)
+			err = os.MkdirAll(vc.VendorLocalBinariesPath, 0755) // #nosec G301 -- folder for firmware binaries, not secrets
 			if err != nil {
 				return "", fmt.Errorf("failed to create vendor local binaries path: %v", err)
 			}
@@ -541,7 +542,7 @@ func (vc *VendorCatalog) downloadBinary(binary *sdk.FirmwareBinary) (string, err
 			return "", fmt.Errorf("failed to create temp file: %v", err)
 		}
 		defer os.Remove(tempFile.Name())
-		tempFile.Close()
+		tempFile.Close() // #nosec G104 -- empty temp file closed only to reuse its name
 
 		localPath = tempFile.Name()
 	}
@@ -568,7 +569,7 @@ func (vc *VendorCatalog) downloadBinary(binary *sdk.FirmwareBinary) (string, err
 	if binariesRoot != nil {
 		outFile, err = binariesRoot.OpenFile(filepath.FromSlash(*binary.ExternalId), os.O_RDWR|os.O_CREATE|os.O_TRUNC, 0644)
 	} else {
-		outFile, err = os.OpenFile(localPath, os.O_RDWR|os.O_CREATE|os.O_TRUNC, 0644)
+		outFile, err = os.OpenFile(localPath, os.O_RDWR|os.O_CREATE|os.O_TRUNC, 0644) // #nosec G302 -- downloaded firmware binary, not a secret
 	}
 	if err != nil {
 		return "", fmt.Errorf("failed to open output file: %v", err)
@@ -581,8 +582,10 @@ func (vc *VendorCatalog) downloadBinary(binary *sdk.FirmwareBinary) (string, err
 		return "", fmt.Errorf("failed to save binary to file: %v", err)
 	}
 
-	resp.Body.Close()
-	outFile.Close()
+	resp.Body.Close() // #nosec G104 -- closing a fully read response body
+	if err := outFile.Close(); err != nil {
+		return "", fmt.Errorf("failed to save binary to file: %v", err)
+	}
 
 	return localPath, nil
 }
@@ -605,7 +608,7 @@ func localBinaryPath(binariesDir string, externalId string) (string, error) {
 }
 
 func (vc *VendorCatalog) uploadBinaryToRepository(sftpClient *sftp.Client, binaryPath string, remotePath string) error {
-	srcFile, err := os.Open(binaryPath)
+	srcFile, err := os.Open(binaryPath) // #nosec G304 -- path comes from the CLI user's flags or config
 	if err != nil {
 		return err
 	}
@@ -634,7 +637,7 @@ func (vc *VendorCatalog) uploadBinaryToRepository(sftpClient *sftp.Client, binar
 
 // Reads a PEM private key file
 func privateKeyFile(file string) (ssh.AuthMethod, error) {
-	key, err := os.ReadFile(file)
+	key, err := os.ReadFile(file) // #nosec G304 -- path comes from the CLI user's flags or config
 	if err != nil {
 		return nil, err
 	}
@@ -646,6 +649,10 @@ func privateKeyFile(file string) (ssh.AuthMethod, error) {
 
 	return ssh.PublicKeys(signer), nil
 }
+
+// maxCatalogBytes caps the decompressed size of a downloaded gzip catalog, so a small crafted download
+// cannot fill the disk. A variable so tests can lower it.
+var maxCatalogBytes int64 = 2 << 30 // 2 GiB
 
 func downloadGzipCatalog(url string, filePath string) error {
 	req, err := http.NewRequest(http.MethodGet, url, nil)
@@ -671,15 +678,15 @@ func downloadGzipCatalog(url string, filePath string) error {
 		return err
 	}
 
-	file, err := os.Create(filePath)
+	file, err := os.Create(filePath) // #nosec G304 -- path comes from the CLI user's flags or config
 	if err != nil {
 		return err
 	}
 	defer file.Close()
 
-	_, err = io.Copy(file, gzReader)
+	_, err = utils.CopyLimited(file, gzReader, maxCatalogBytes)
 	if err != nil {
-		return err
+		return fmt.Errorf("decompressing catalog: %w", err)
 	}
 
 	return nil
@@ -709,7 +716,7 @@ func downloadCatalog(url string, filePath string, authToken string) error {
 	}
 	defer resp.Body.Close()
 
-	file, err := os.Create(filePath)
+	file, err := os.Create(filePath) // #nosec G304 -- path comes from the CLI user's flags or config
 	if err != nil {
 		return err
 	}
@@ -725,7 +732,7 @@ func downloadCatalog(url string, filePath string, authToken string) error {
 
 func readXmlDocument(filePath string, target any) error {
 	// Read file content
-	fileContent, err := os.ReadFile(filePath)
+	fileContent, err := os.ReadFile(filePath) // #nosec G304 -- path comes from the CLI user's flags or config
 	if err != nil {
 		return fmt.Errorf("failed to read catalog file: %v", err)
 	}

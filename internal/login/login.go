@@ -11,6 +11,7 @@ import (
 	"fmt"
 	"io"
 	"net/http"
+	"net/url"
 	"os"
 	"os/exec"
 	"runtime"
@@ -31,17 +32,42 @@ var (
 var slowDownStep = 5 * time.Second
 
 // openBrowser opens a URL in the user's browser. It is a variable so tests can replace it.
-var openBrowser = func(url string) error {
+// Callers must pass the link through checkBrowserURL first: the #nosec G204 notes below rely on it.
+var openBrowser = func(link string) error {
 	var cmd *exec.Cmd
 	switch runtime.GOOS {
 	case "darwin":
-		cmd = exec.Command("open", url)
+		cmd = exec.Command("open", link) // #nosec G204 -- link passed checkBrowserURL (https/http web address only)
 	case "windows":
-		cmd = exec.Command("rundll32", "url.dll,FileProtocolHandler", url)
+		cmd = exec.Command("rundll32", "url.dll,FileProtocolHandler", link) // #nosec G204 -- link passed checkBrowserURL (https/http web address only)
 	default:
-		cmd = exec.Command("xdg-open", url)
+		cmd = exec.Command("xdg-open", link) // #nosec G204 -- link passed checkBrowserURL (https/http web address only)
 	}
 	return cmd.Start()
+}
+
+// checkBrowserURL refuses a sign-in link the browser should not be asked to open. The link comes
+// from the server and goes to open, xdg-open or rundll32, which also launch file:// paths, local
+// programs and custom URI handlers; only a web address is let through. http is accepted only
+// when the endpoint itself is plain http.
+func checkBrowserURL(link, endpoint string) error {
+	u, err := url.Parse(link)
+	if err != nil {
+		return fmt.Errorf("the sign-in link is not a valid URL")
+	}
+	switch strings.ToLower(u.Scheme) {
+	case "https":
+	case "http":
+		if e, err := url.Parse(endpoint); err != nil || !strings.EqualFold(e.Scheme, "http") {
+			return fmt.Errorf("the sign-in link uses http but the endpoint uses https")
+		}
+	default:
+		return fmt.Errorf("the sign-in link is not an http(s) address")
+	}
+	if u.Host == "" || u.User != nil || u.Opaque != "" {
+		return fmt.Errorf("the sign-in link is not a plain web address")
+	}
+	return nil
 }
 
 type Client struct {
@@ -72,7 +98,7 @@ func (c Client) httpClient() *http.Client {
 	}
 	client := &http.Client{Timeout: 30 * time.Second}
 	if c.Insecure {
-		client.Transport = &http.Transport{TLSClientConfig: &tls.Config{InsecureSkipVerify: true}}
+		client.Transport = &http.Transport{TLSClientConfig: &tls.Config{InsecureSkipVerify: true}} // #nosec G402 -- only when the user passes --insecure / -i
 	}
 	return client
 }
@@ -331,7 +357,7 @@ func SignInServiceAccountFromFile(ctx context.Context, c Client, tokenFile, endp
 
 // signInFromFile reads the provider token from tokenFile, fresh at each call, and signs in with it.
 func signInFromFile(ctx context.Context, c Client, tokenFile string) (*Session, error) {
-	content, err := os.ReadFile(tokenFile)
+	content, err := os.ReadFile(tokenFile) // #nosec G304 -- path comes from the CLI user's flags or config
 	if err != nil {
 		return nil, fmt.Errorf("cannot read the service account token file: %w", err)
 	}
@@ -379,16 +405,18 @@ func Login(ctx context.Context, c Client, clientName, version string, noBrowser 
 		return err
 	}
 
-	url := s.VerificationURIComplete
-	if url == "" {
-		url = s.VerificationURI
+	link := s.VerificationURIComplete
+	if link == "" {
+		link = s.VerificationURI
 	}
 
-	fmt.Fprintf(out, "To sign in, open this URL in a browser on any device:\n  %s\n", url)
+	fmt.Fprintf(out, "To sign in, open this URL in a browser on any device:\n  %s\n", link)
 	fmt.Fprintf(out, "Check that the page shows this code: %s\n", formatUserCode(s.UserCode))
 
 	if !noBrowser {
-		if err := openBrowser(url); err != nil {
+		if err := checkBrowserURL(link, c.Endpoint); err != nil {
+			fmt.Fprintf(out, "Not opening the browser: %v.\n", err)
+		} else if err := openBrowser(link); err != nil {
 			fmt.Fprintf(out, "Could not open the browser (%v); open the URL yourself.\n", err)
 		} else {
 			fmt.Fprintln(out, "Opened it in your browser.")

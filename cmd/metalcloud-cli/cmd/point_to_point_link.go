@@ -387,14 +387,14 @@ func init() {
 
 	pointToPointLinkCmd.AddCommand(pointToPointLinkCreateCmd)
 	pointToPointLinkCreateCmd.Flags().StringVar(&pointToPointLinkFlags.configSource, "config-source", "", "Source of the new link configuration. Can be 'pipe' or path to a JSON/YAML file.")
-	pointToPointLinkCreateCmd.MarkFlagRequired("config-source")
+	pointToPointLinkCreateCmd.MarkFlagRequired("config-source") // #nosec G104 -- flag is defined above; only fails for unknown flag names
 
 	pointToPointLinkCmd.AddCommand(pointToPointLinkAddIpv4StrategyCmd)
 	pointToPointLinkAddIpv4StrategyCmd.Flags().Int64Var(&pointToPointLinkFlags.subnetId, "subnet-id", 0, "ID of the IPAM subnet to allocate from.")
 	pointToPointLinkAddIpv4StrategyCmd.Flags().StringVar(&pointToPointLinkFlags.binding, "binding", "a_first", "Interface A binding: a_first, b_first, or auto.")
 	pointToPointLinkAddIpv4StrategyCmd.Flags().StringVar(&pointToPointLinkFlags.scopeKind, "scope-kind", "global", "Allocation scope kind.")
 	pointToPointLinkAddIpv4StrategyCmd.Flags().Int64Var(&pointToPointLinkFlags.scopeResourceId, "scope-resource-id", 0, "Resource id for non-global scopes.")
-	pointToPointLinkAddIpv4StrategyCmd.MarkFlagRequired("subnet-id")
+	pointToPointLinkAddIpv4StrategyCmd.MarkFlagRequired("subnet-id") // #nosec G104 -- flag is defined above; only fails for unknown flag names
 
 	pointToPointLinkCmd.AddCommand(pointToPointLinkDeleteCmd)
 

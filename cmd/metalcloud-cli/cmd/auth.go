@@ -222,8 +222,8 @@ func init() {
 	authLdapMappingAddCmd.Flags().StringVar(&authFlags.userExternalIdentifier, "user-external-identifier", "", "LDAP attribute used as the user external identifier.")
 	authLdapMappingAddCmd.Flags().StringVar(&authFlags.username, "username", "", "LDAP attribute used as the username.")
 	authLdapMappingAddCmd.Flags().StringVar(&authFlags.email, "email", "", "LDAP attribute used as the email.")
-	authLdapMappingAddCmd.MarkFlagRequired("role-name")
-	authLdapMappingAddCmd.MarkFlagRequired("priority")
+	authLdapMappingAddCmd.MarkFlagRequired("role-name") // #nosec G104 -- flag is defined above; only fails for unknown flag names
+	authLdapMappingAddCmd.MarkFlagRequired("priority")  // #nosec G104 -- flag is defined above; only fails for unknown flag names
 
 	authLdapCmd.AddCommand(authLdapMappingUpdateCmd)
 	authLdapMappingUpdateCmd.Flags().StringVar(&authFlags.roleName, "role-name", "", "Role name to map to the LDAP group.")

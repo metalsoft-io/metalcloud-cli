@@ -44,7 +44,7 @@ func serviceAccountKey(endpoint, tokenFile string) string {
 }
 
 func readSessions(path string) (map[string]Session, error) {
-	data, err := os.ReadFile(path)
+	data, err := os.ReadFile(path) // #nosec G304 -- the CLI's own sessions file
 	if errors.Is(err, os.ErrNotExist) {
 		return map[string]Session{}, nil
 	}
@@ -106,7 +106,7 @@ func writeSessions(path string, sessions map[string]Session) error {
 		return err
 	}
 	// MkdirAll leaves the mode of an existing folder alone, and ~/.metalcloud often exists as 0755.
-	if err := os.Chmod(filepath.Dir(path), 0o700); err != nil {
+	if err := os.Chmod(filepath.Dir(path), 0o700); err != nil { // #nosec G302 -- tightens the folder to owner-only; folders need the x bit
 		return err
 	}
 
@@ -122,11 +122,11 @@ func writeSessions(path string, sessions map[string]Session) error {
 	defer os.Remove(tmp.Name())
 
 	if err := tmp.Chmod(0o600); err != nil {
-		tmp.Close()
+		tmp.Close() // #nosec G104 -- error path already returning an earlier error
 		return err
 	}
 	if _, err := tmp.Write(data); err != nil {
-		tmp.Close()
+		tmp.Close() // #nosec G104 -- error path already returning an earlier error
 		return err
 	}
 	if err := tmp.Close(); err != nil {

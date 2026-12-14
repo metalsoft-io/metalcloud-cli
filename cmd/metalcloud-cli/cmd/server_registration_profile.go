@@ -459,8 +459,8 @@ func init() {
 	serverRegistrationProfileCmd.AddCommand(serverRegistrationProfileCreateCmd)
 	serverRegistrationProfileCreateCmd.Flags().StringVar(&serverRegistrationProfileFlags.name, "name", "", "Name for the server registration profile")
 	serverRegistrationProfileCreateCmd.Flags().StringVar(&serverRegistrationProfileFlags.configSource, "config-source", "", "Source of the new registration profile configuration. Can be 'pipe' or path to a JSON file.")
-	serverRegistrationProfileCreateCmd.MarkFlagRequired("name")
-	serverRegistrationProfileCreateCmd.MarkFlagRequired("config-source")
+	serverRegistrationProfileCreateCmd.MarkFlagRequired("name")          // #nosec G104 -- flag is defined above; only fails for unknown flag names
+	serverRegistrationProfileCreateCmd.MarkFlagRequired("config-source") // #nosec G104 -- flag is defined above; only fails for unknown flag names
 
 	serverRegistrationProfileCmd.AddCommand(serverRegistrationProfileUpdateCmd)
 	serverRegistrationProfileUpdateCmd.Flags().StringVar(&serverRegistrationProfileFlags.name, "name", "", "New name for the server registration profile")
@@ -471,7 +471,7 @@ func init() {
 
 	serverRegistrationProfileCmd.AddCommand(serverRegistrationProfileSearchCmd)
 	serverRegistrationProfileSearchCmd.Flags().IntVar(&serverRegistrationProfileFlags.searchSiteId, "site-id", 0, "The ID of the site to search the registration profile for.")
-	serverRegistrationProfileSearchCmd.MarkFlagRequired("site-id")
+	serverRegistrationProfileSearchCmd.MarkFlagRequired("site-id") // #nosec G104 -- flag is defined above; only fails for unknown flag names
 
 	serverRegistrationProfileCmd.AddCommand(serverRegistrationProfileForServerCmd)
 
