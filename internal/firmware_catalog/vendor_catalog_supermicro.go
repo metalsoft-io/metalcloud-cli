@@ -83,6 +83,12 @@ func (vc *VendorCatalog) processSupermicroCatalog(ctx context.Context) error {
 			return fmt.Errorf("vendor-local-binaries-path is required for Supermicro firmware binaries")
 		}
 
+		// The file name comes from the catalog: keep it inside the binaries directory
+		if err := validateBinaryExternalId(component.FileName); err != nil {
+			logger.Get().Warn().Msgf("Invalid file name for component %s: %v - skipping", componentId, err)
+			continue
+		}
+
 		// Verify the binary file exists in the local path
 		binaryLocalPath := path.Join(vc.VendorLocalBinariesPath, component.FileName)
 		if _, err := os.Stat(binaryLocalPath); os.IsNotExist(err) {

@@ -161,20 +161,82 @@ func (vc *VendorCatalog) ProcessVendorCatalog(ctx context.Context) error {
 		}
 	}
 
+	var err error
 	switch vc.CatalogInfo.Vendor {
 	case VendorDell:
-		return vc.processDellCatalog(ctx)
+		err = vc.processDellCatalog(ctx)
 	case VendorHp:
-		return vc.processHpeCatalog(ctx)
+		err = vc.processHpeCatalog(ctx)
 	case VendorLenovo:
-		return vc.processLenovoCatalog(ctx)
+		err = vc.processLenovoCatalog(ctx)
 	case VendorSupermicro:
-		return vc.processSupermicroCatalog(ctx)
+		err = vc.processSupermicroCatalog(ctx)
 	case VendorNvidia:
-		return vc.processNvidiaCatalog(ctx)
+		err = vc.processNvidiaCatalog(ctx)
 	default:
 		return fmt.Errorf("unsupported vendor %s", vc.CatalogInfo.Vendor)
 	}
+	if err != nil {
+		return err
+	}
+
+	vc.dropBinariesWithUnsafeExternalId()
+	return nil
+}
+
+// dropBinariesWithUnsafeExternalId removes, with a warning, every binary whose
+// ExternalId could not safely be used as a file path. The ExternalId comes from
+// the vendor catalog (a Dell Catalog.xml path, an HPE fwrepo.json key, a Lenovo
+// FixID, ...) and is later joined onto the local binaries directory, the SFTP
+// repository path and the repository URL, so a crafted catalog entry such as
+// "../../.ssh/authorized_keys.fwpkg" must never reach those.
+func (vc *VendorCatalog) dropBinariesWithUnsafeExternalId() {
+	safe := vc.Binaries[:0]
+	for _, binary := range vc.Binaries {
+		externalId := ""
+		if binary.ExternalId != nil {
+			externalId = *binary.ExternalId
+		}
+		if err := validateBinaryExternalId(externalId); err != nil {
+			logger.Get().Warn().Msgf("Skipping binary %q: %v", binary.Name, err)
+			continue
+		}
+		safe = append(safe, binary)
+	}
+	vc.Binaries = safe
+}
+
+// validateBinaryExternalId accepts a relative, slash separated path that stays
+// inside the directory it is joined onto. Subdirectories are allowed: Dell
+// catalog paths look like "FOLDER01234567M/1/BIOS_ABCDE_LN64_2.15.0.BIN".
+func validateBinaryExternalId(externalId string) error {
+	if externalId == "" {
+		return fmt.Errorf("empty file name")
+	}
+	if strings.Contains(externalId, "\\") {
+		return fmt.Errorf("%q must use forward slashes", externalId)
+	}
+	if !filepath.IsLocal(filepath.FromSlash(externalId)) {
+		return fmt.Errorf("%q is not a relative path inside the binaries directory", externalId)
+	}
+	return nil
+}
+
+// repositoryRemotePath returns where a binary is uploaded on the SFTP
+// repository, refusing any path that would land outside repoSshPath.
+func repositoryRemotePath(repoSshPath string, externalId string) (string, error) {
+	if err := validateBinaryExternalId(externalId); err != nil {
+		return "", err
+	}
+	if repoSshPath == "" {
+		return path.Clean(externalId), nil
+	}
+	remotePath := path.Join(repoSshPath, externalId)
+	base := path.Clean(repoSshPath)
+	if base != "/" && !strings.HasPrefix(remotePath, base+"/") {
+		return "", fmt.Errorf("%q resolves outside the repository path %s", externalId, repoSshPath)
+	}
+	return remotePath, nil
 }
 
 func (vc *VendorCatalog) CreateMetalsoftCatalog(ctx context.Context) error {
@@ -291,15 +353,15 @@ func (vc *VendorCatalog) CreateMetalsoftCatalog(ctx context.Context) error {
 				continue
 			}
 		} else {
-			if vc.VendorLocalBinariesPath != "" {
+			if vc.VendorLocalBinariesPath != "" && vc.UploadBinaries {
 				// For Supermicro, the ExternalId is the extracted .bin file name in .extracted/ directory
+				binariesDir := vc.VendorLocalBinariesPath
 				if vc.CatalogInfo.Vendor == VendorSupermicro {
-					localPath, err = filepath.Abs(filepath.Join(vc.VendorLocalBinariesPath, ".extracted", *binary.ExternalId))
-				} else {
-					localPath, err = filepath.Abs(filepath.Join(vc.VendorLocalBinariesPath, *binary.ExternalId))
+					binariesDir = filepath.Join(vc.VendorLocalBinariesPath, ".extracted")
 				}
+				localPath, err = localBinaryPath(binariesDir, *binary.ExternalId)
 				if err != nil {
-					return fmt.Errorf("error getting download binary absolute path: %v", err)
+					return err
 				}
 			}
 		}
@@ -313,9 +375,9 @@ func (vc *VendorCatalog) CreateMetalsoftCatalog(ctx context.Context) error {
 
 		// Upload the binary to the repository if needed
 		if vc.UploadBinaries {
-			remotePath := *binary.ExternalId
-			if vc.RepoSshPath != "" {
-				remotePath = path.Join(vc.RepoSshPath, *binary.ExternalId)
+			remotePath, err := repositoryRemotePath(vc.RepoSshPath, *binary.ExternalId)
+			if err != nil {
+				return err
 			}
 
 			err = vc.uploadBinaryToRepository(sftpClient, localPath, remotePath)
@@ -437,7 +499,14 @@ func (vc *VendorCatalog) downloadBinary(binary *sdk.FirmwareBinary) (string, err
 
 	var err error
 	localPath := ""
+	// Set when downloading into VendorLocalBinariesPath: every write then goes
+	// through it, so the catalog-supplied ExternalId cannot leave that directory.
+	var binariesRoot *os.Root
 	if vc.VendorLocalBinariesPath != "" {
+		if err := validateBinaryExternalId(*binary.ExternalId); err != nil {
+			return "", err
+		}
+
 		// Check if the local path exists
 		if _, err := os.Stat(vc.VendorLocalBinariesPath); os.IsNotExist(err) {
 			// Create the directory if it doesn't exist
@@ -449,15 +518,21 @@ func (vc *VendorCatalog) downloadBinary(binary *sdk.FirmwareBinary) (string, err
 			}
 		}
 
-		localPath, err = filepath.Abs(filepath.Join(vc.VendorLocalBinariesPath, *binary.ExternalId))
+		binariesRoot, err = os.OpenRoot(vc.VendorLocalBinariesPath)
+		if err != nil {
+			return "", fmt.Errorf("failed to open vendor local binaries path: %v", err)
+		}
+		defer binariesRoot.Close()
+
+		localPath, err = filepath.Abs(filepath.Join(vc.VendorLocalBinariesPath, filepath.FromSlash(*binary.ExternalId)))
 		if err != nil {
 			return "", fmt.Errorf("error getting download binary absolute path: %v", err)
 		}
 
 		// Ensure the directory exists
-		err = os.MkdirAll(filepath.Dir(localPath), 0755)
+		err = binariesRoot.MkdirAll(filepath.Dir(filepath.FromSlash(*binary.ExternalId)), 0755)
 		if err != nil {
-			return "", fmt.Errorf("failed to create directory for binary: %v", err)
+			return "", fmt.Errorf("failed to create directory for binary %s: %v", *binary.ExternalId, err)
 		}
 	} else {
 		// Create a temporary file to download the binary
@@ -489,7 +564,12 @@ func (vc *VendorCatalog) downloadBinary(binary *sdk.FirmwareBinary) (string, err
 	}
 
 	// Create the file
-	outFile, err := os.OpenFile(localPath, os.O_RDWR|os.O_CREATE|os.O_TRUNC, 0644)
+	var outFile *os.File
+	if binariesRoot != nil {
+		outFile, err = binariesRoot.OpenFile(filepath.FromSlash(*binary.ExternalId), os.O_RDWR|os.O_CREATE|os.O_TRUNC, 0644)
+	} else {
+		outFile, err = os.OpenFile(localPath, os.O_RDWR|os.O_CREATE|os.O_TRUNC, 0644)
+	}
 	if err != nil {
 		return "", fmt.Errorf("failed to open output file: %v", err)
 	}
@@ -505,6 +585,23 @@ func (vc *VendorCatalog) downloadBinary(binary *sdk.FirmwareBinary) (string, err
 	outFile.Close()
 
 	return localPath, nil
+}
+
+// localBinaryPath returns the path of an already present binary inside
+// binariesDir, refusing an ExternalId that resolves outside it, including
+// through a symlink.
+func localBinaryPath(binariesDir string, externalId string) (string, error) {
+	if err := validateBinaryExternalId(externalId); err != nil {
+		return "", err
+	}
+	root, err := filepath.Abs(binariesDir)
+	if err != nil {
+		return "", fmt.Errorf("invalid binaries directory %s: %w", binariesDir, err)
+	}
+	if root, err = filepath.EvalSymlinks(root); err != nil {
+		return "", fmt.Errorf("binaries directory %s is not accessible: %w", binariesDir, err)
+	}
+	return resolvePackageFile(root, externalId)
 }
 
 func (vc *VendorCatalog) uploadBinaryToRepository(sftpClient *sftp.Client, binaryPath string, remotePath string) error {
