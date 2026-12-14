@@ -83,6 +83,12 @@ func (vc *VendorCatalog) processSupermicroCatalog(ctx context.Context) error {
 			return fmt.Errorf("vendor-local-binaries-path is required for Supermicro firmware binaries")
 		}
 
+		// The file name comes from the catalog: keep it inside the binaries directory
+		if err := validateBinaryExternalId(component.FileName); err != nil {
+			logger.Get().Warn().Msgf("Invalid file name for component %s: %v - skipping", componentId, err)
+			continue
+		}
+
 		// Verify the binary file exists in the local path
 		binaryLocalPath := path.Join(vc.VendorLocalBinariesPath, component.FileName)
 		if _, err := os.Stat(binaryLocalPath); os.IsNotExist(err) {
@@ -285,9 +291,18 @@ func (vc *VendorCatalog) extractBinFileFromZip(zipPath string, zipFileName strin
 		return "", fmt.Errorf("failed to create extraction directory: %v", err)
 	}
 
+	// Confine every file operation to extractDir: os.Root refuses entry names
+	// that resolve outside it (../, absolute paths, symlinks), so a crafted
+	// archive cannot write elsewhere on disk.
+	root, err := os.OpenRoot(extractDir)
+	if err != nil {
+		return "", fmt.Errorf("failed to open extraction directory: %v", err)
+	}
+	defer root.Close()
+
 	binFilePath := filepath.Join(extractDir, binFile.Name)
 
-	if _, err := os.Stat(binFilePath); err == nil {
+	if _, err := root.Stat(binFile.Name); err == nil {
 		logger.Get().Debug().Msgf("Using cached extracted file: %s", binFilePath)
 		return binFile.Name, nil
 	}
@@ -300,9 +315,9 @@ func (vc *VendorCatalog) extractBinFileFromZip(zipPath string, zipFileName strin
 	}
 	defer srcFile.Close()
 
-	dstFile, err := os.Create(binFilePath)
+	dstFile, err := root.Create(binFile.Name)
 	if err != nil {
-		return "", fmt.Errorf("failed to create destination file: %v", err)
+		return "", fmt.Errorf("failed to create destination file for zip entry %q: %v", binFile.Name, err)
 	}
 	defer dstFile.Close()
 
