@@ -44,6 +44,7 @@ metalcloud-cli auth ldap mapping-remove group_name [flags]
   -i, --insecure_skip_verify[=true|false]   Set to allow insecure transport
   -l, --log_file string                     Log file path
       --service-account-token-file string   Sign in as a service account with the provider token in this file (or set METALCLOUD_SERVICE_ACCOUNT_TOKEN_FILE).
+      --source string                       Id of the LDAP source to use. Optional when only one LDAP source exists.
   -v, --verbosity string                    Log level verbosity (default "INFO")
 ```
 

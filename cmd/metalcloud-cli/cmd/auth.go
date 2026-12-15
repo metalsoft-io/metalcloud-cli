@@ -8,11 +8,9 @@ import (
 
 var (
 	authFlags = struct {
-		roleName               string
-		priority               int32
-		userExternalIdentifier string
-		username               string
-		email                  string
+		roleName string
+		priority int32
+		source   string
 	}{}
 
 	authCmd = &cobra.Command{
@@ -86,7 +84,7 @@ Examples:
 		SilenceUsage: true,
 		Annotations:  map[string]string{system.REQUIRED_PERMISSION: system.PERMISSION_GLOBAL_CONFIGURATIONS_READ},
 		RunE: func(cmd *cobra.Command, args []string) error {
-			return auth.AuthLdapMappingList(cmd.Context())
+			return auth.AuthLdapMappingList(cmd.Context(), authFlags.source)
 		},
 	}
 
@@ -118,11 +116,9 @@ Examples:
 		Args:         cobra.ExactArgs(1),
 		RunE: func(cmd *cobra.Command, args []string) error {
 			return auth.AuthLdapMappingAdd(cmd.Context(), args[0], auth.AuthLdapMappingOptions{
-				RoleName:               authFlags.roleName,
-				Priority:               authFlags.priority,
-				UserExternalIdentifier: optionalStringFlag(cmd, "user-external-identifier", authFlags.userExternalIdentifier),
-				Username:               optionalStringFlag(cmd, "username", authFlags.username),
-				Email:                  optionalStringFlag(cmd, "email", authFlags.email),
+				SourceID: authFlags.source,
+				RoleName: authFlags.roleName,
+				Priority: authFlags.priority,
 			})
 		},
 	}
@@ -134,12 +130,8 @@ Examples:
 		Long: `Update an existing LDAP group-to-role mapping.
 
 This command modifies an existing mapping between an LDAP group and a MetalCloud role.
-You can update the role name, the priority, or any of the optional attributes. At
-least one of these flags must be provided.
-
-Passing one of the optional string flags (--user-external-identifier, --username,
---email) with an empty value resets the attribute to its default (objectGUID,
-sAMAccountName, mail respectively).
+You can update either the role name, the priority, or both. At least one of these
+flags must be provided.
 
 The priority value determines which role is assigned when a user belongs to multiple
 LDAP groups with different mappings. Lower priority numbers take precedence over
@@ -153,21 +145,19 @@ Examples:
   metalcloud-cli auth ldap mapping-update "Developers" --priority 15
 
   # Update both role name and priority
-  metalcloud-cli auth ldap mapping-update "Guests" --role-name read-only --priority 20
-
-  # Reset the email attribute to its default value
-  metalcloud-cli auth ldap mapping-update "Developers" --email ""`,
+  metalcloud-cli auth ldap mapping-update "Guests" --role-name read-only --priority 20`,
 		SilenceUsage: true,
 		Annotations:  map[string]string{system.REQUIRED_PERMISSION: system.PERMISSION_GLOBAL_CONFIGURATIONS_WRITE},
 		Args:         cobra.ExactArgs(1),
 		RunE: func(cmd *cobra.Command, args []string) error {
-			return auth.AuthLdapMappingUpdate(cmd.Context(), args[0], auth.AuthLdapMappingOptions{
-				RoleName:               authFlags.roleName,
-				Priority:               authFlags.priority,
-				UserExternalIdentifier: optionalStringFlag(cmd, "user-external-identifier", authFlags.userExternalIdentifier),
-				Username:               optionalStringFlag(cmd, "username", authFlags.username),
-				Email:                  optionalStringFlag(cmd, "email", authFlags.email),
-			})
+			opts := auth.AuthLdapMappingUpdateOptions{
+				SourceID: authFlags.source,
+				RoleName: authFlags.roleName,
+			}
+			if cmd.Flags().Changed("priority") {
+				opts.Priority = &authFlags.priority
+			}
+			return auth.AuthLdapMappingUpdate(cmd.Context(), args[0], opts)
 		},
 	}
 
@@ -197,41 +187,29 @@ Examples:
 		Annotations:  map[string]string{system.REQUIRED_PERMISSION: system.PERMISSION_GLOBAL_CONFIGURATIONS_WRITE},
 		Args:         cobra.ExactArgs(1),
 		RunE: func(cmd *cobra.Command, args []string) error {
-			return auth.AuthLdapMappingRemove(cmd.Context(), args[0])
+			return auth.AuthLdapMappingRemove(cmd.Context(), args[0], authFlags.source)
 		},
 	}
 )
-
-func optionalStringFlag(cmd *cobra.Command, name string, value string) *string {
-	if !cmd.Flags().Changed(name) {
-		return nil
-	}
-	return &value
-}
 
 func init() {
 	rootCmd.AddCommand(authCmd)
 
 	authCmd.AddCommand(authLdapCmd)
+	authLdapCmd.PersistentFlags().StringVar(&authFlags.source, "source", "", "Id of the LDAP source to use. Optional when only one LDAP source exists.")
 
 	authLdapCmd.AddCommand(authLdapMappingListCmd)
 
 	authLdapCmd.AddCommand(authLdapMappingAddCmd)
 	authLdapMappingAddCmd.Flags().StringVar(&authFlags.roleName, "role-name", "", "Role name to map to the LDAP group.")
 	authLdapMappingAddCmd.Flags().Int32Var(&authFlags.priority, "priority", 10, "Mapping priority.")
-	authLdapMappingAddCmd.Flags().StringVar(&authFlags.userExternalIdentifier, "user-external-identifier", "", "LDAP attribute used as the user external identifier.")
-	authLdapMappingAddCmd.Flags().StringVar(&authFlags.username, "username", "", "LDAP attribute used as the username.")
-	authLdapMappingAddCmd.Flags().StringVar(&authFlags.email, "email", "", "LDAP attribute used as the email.")
 	authLdapMappingAddCmd.MarkFlagRequired("role-name") // #nosec G104 -- flag is defined above; only fails for unknown flag names
 	authLdapMappingAddCmd.MarkFlagRequired("priority")  // #nosec G104 -- flag is defined above; only fails for unknown flag names
 
 	authLdapCmd.AddCommand(authLdapMappingUpdateCmd)
 	authLdapMappingUpdateCmd.Flags().StringVar(&authFlags.roleName, "role-name", "", "Role name to map to the LDAP group.")
-	authLdapMappingUpdateCmd.Flags().Int32Var(&authFlags.priority, "priority", 10, "Mapping priority.")
-	authLdapMappingUpdateCmd.Flags().StringVar(&authFlags.userExternalIdentifier, "user-external-identifier", "", "LDAP attribute used as the user external identifier.")
-	authLdapMappingUpdateCmd.Flags().StringVar(&authFlags.username, "username", "", "LDAP attribute used as the username.")
-	authLdapMappingUpdateCmd.Flags().StringVar(&authFlags.email, "email", "", "LDAP attribute used as the email.")
-	authLdapMappingUpdateCmd.MarkFlagsOneRequired("role-name", "priority", "user-external-identifier", "username", "email")
+	authLdapMappingUpdateCmd.Flags().Int32Var(&authFlags.priority, "priority", 0, "New mapping priority; left unchanged when omitted.")
+	authLdapMappingUpdateCmd.MarkFlagsOneRequired("role-name", "priority")
 
 	authLdapCmd.AddCommand(authLdapMappingRemoveCmd)
 }

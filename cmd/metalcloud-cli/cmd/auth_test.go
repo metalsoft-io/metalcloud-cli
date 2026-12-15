@@ -60,3 +60,49 @@ func TestAuthLdapMappingListAlias(t *testing.T) {
 		t.Fatalf("unexpected error: %v", err)
 	}
 }
+
+// mapping-update leaves the priority alone unless --priority is given; the flag's default must not overwrite it.
+func TestAuthLdapMappingUpdateKeepsPriorityUnlessGiven(t *testing.T) {
+	authConfig := func() map[string]interface{} {
+		return map[string]interface{}{
+			"ldap": []interface{}{map[string]interface{}{
+				"id": "ldap",
+				"groupsMapping": []interface{}{map[string]interface{}{
+					"groupName": "Admins", "roleName": "admin", "priority": 1, "quotaProfileId": "default",
+				}},
+			}},
+		}
+	}
+	var sent map[string]interface{}
+	mux := newMux(allPerms, func(mux *http.ServeMux) {
+		mux.HandleFunc("/api/v2/config", func(w http.ResponseWriter, r *http.Request) {
+			w.Header().Set("Content-Type", "application/json")
+			_ = json.NewEncoder(w).Encode(map[string]interface{}{"auth": authConfig()})
+		})
+		mux.HandleFunc("/api/v2/config/auth", func(w http.ResponseWriter, r *http.Request) {
+			sent = nil
+			_ = json.NewDecoder(r.Body).Decode(&sent)
+			w.Header().Set("Content-Type", "application/json")
+			_ = json.NewEncoder(w).Encode(authConfig())
+		})
+	})
+	srv := httptest.NewServer(mux)
+	defer srv.Close()
+	sentMapping := func() map[string]interface{} {
+		return sent["ldap"].([]interface{})[0].(map[string]interface{})["groupsMapping"].([]interface{})[0].(map[string]interface{})
+	}
+
+	if _, err := runCLI(t, srv, "auth", "ldap", "mapping-update", "Admins", "--role-name", "viewer"); err != nil {
+		t.Fatalf("role-only update: %v", err)
+	}
+	if got := sentMapping(); got["roleName"] != "viewer" || got["priority"] != float64(1) {
+		t.Fatalf("role-only update sent %v, want roleName viewer and priority 1", got)
+	}
+
+	if _, err := runCLI(t, srv, "auth", "ldap", "mapping-update", "Admins", "--priority", "0"); err != nil {
+		t.Fatalf("priority-only update: %v", err)
+	}
+	if got := sentMapping(); got["roleName"] != "admin" || got["priority"] != float64(0) {
+		t.Fatalf("priority-only update sent %v, want roleName admin and priority 0", got)
+	}
+}
