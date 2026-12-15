@@ -770,7 +770,7 @@ func assignP2pSubnets(config *Config, state *DesiredState) error {
 	assigned := map[string]string{}
 	assign := func(layer string, offset int, label string) (*Subnet, error) {
 		pool := pools[layer]
-		base := pool.base + uint32(offset)
+		base := pool.base + uint32(offset) // #nosec G115 -- offset is a small link index; containsSubnet checks the result
 		if !pool.containsSubnet(base, 31) {
 			return nil, configErrorf(
 				"computed /31 %s/31 for %s falls outside p2p.pools.%s; size the pool to the fabric",

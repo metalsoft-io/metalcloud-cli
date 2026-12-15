@@ -28,11 +28,11 @@ func cloneExtensionRepository(ctx context.Context, repoUrl string, repoUsername 
 	return repo.CloneRepository(ctx, repoUrl, repoUsername, repoPassword, publicRepositoryURL)
 }
 
-func getRepositoryExtensions(tree *object.Tree) map[string]RepositoryExtensionInfo {
+func getRepositoryExtensions(tree *object.Tree) (map[string]RepositoryExtensionInfo, error) {
 	repoMap := make(map[string]RepositoryExtensionInfo)
 
 	files := tree.Files()
-	files.ForEach(func(file *object.File) error {
+	err := files.ForEach(func(file *object.File) error {
 		if file.Mode.IsRegular() {
 			depthLevel := strings.Count(file.Name, "/")
 			if depthLevel > 0 && depthLevel <= 2 {
@@ -62,7 +62,11 @@ func getRepositoryExtensions(tree *object.Tree) map[string]RepositoryExtensionIn
 		return nil
 	})
 
-	return repoMap
+	if err != nil {
+		return nil, fmt.Errorf("failed to read extension repository: %w", err)
+	}
+
+	return repoMap, nil
 }
 
 func processExtensionContent(repoExtension *RepositoryExtensionInfo) error {

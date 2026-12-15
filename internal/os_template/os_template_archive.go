@@ -7,10 +7,16 @@ import (
 	"os"
 	"path/filepath"
 	"strings"
+
+	"github.com/metalsoft-io/metalcloud-cli/pkg/utils"
 )
 
+// maxExtractBytes caps the total size extractZip writes, so a small crafted archive cannot fill the
+// disk. A variable so tests can lower it.
+var maxExtractBytes int64 = 2 << 30 // 2 GiB
+
 func createZip(sourceDir, outputPath string) error {
-	outFile, err := os.Create(outputPath)
+	outFile, err := os.Create(outputPath) // #nosec G304 -- output path chosen by the CLI user
 	if err != nil {
 		return fmt.Errorf("failed to create archive file: %w", err)
 	}
@@ -54,7 +60,7 @@ func createZip(sourceDir, outputPath string) error {
 			return nil
 		}
 
-		file, err := os.Open(path)
+		file, err := os.Open(path) // #nosec G122,G304 -- walks the temp dir the CLI created itself
 		if err != nil {
 			return err
 		}
@@ -72,6 +78,7 @@ func extractZip(archivePath, targetDir string) error {
 	}
 	defer reader.Close()
 
+	remaining := maxExtractBytes
 	for _, file := range reader.File {
 		// Path traversal protection
 		cleanName := filepath.Clean(file.Name)
@@ -85,13 +92,13 @@ func extractZip(archivePath, targetDir string) error {
 		}
 
 		if file.FileInfo().IsDir() {
-			if err := os.MkdirAll(targetPath, 0755); err != nil {
+			if err := os.MkdirAll(targetPath, 0755); err != nil { // #nosec G301 -- extracted into the CLI's temp dir
 				return fmt.Errorf("failed to create directory: %w", err)
 			}
 			continue
 		}
 
-		if err := os.MkdirAll(filepath.Dir(targetPath), 0755); err != nil {
+		if err := os.MkdirAll(filepath.Dir(targetPath), 0755); err != nil { // #nosec G301 -- extracted into the CLI's temp dir
 			return fmt.Errorf("failed to create parent directory: %w", err)
 		}
 
@@ -100,19 +107,23 @@ func extractZip(archivePath, targetDir string) error {
 			return fmt.Errorf("failed to open file in archive: %w", err)
 		}
 
-		outFile, err := os.Create(targetPath)
+		outFile, err := os.Create(targetPath) // #nosec G304 -- targetPath is checked against targetDir above
 		if err != nil {
-			rc.Close()
+			rc.Close() // #nosec G104 -- read side, on an error path already returning
 			return fmt.Errorf("failed to create file: %w", err)
 		}
 
-		if _, err := io.Copy(outFile, rc); err != nil {
-			outFile.Close()
-			rc.Close()
+		written, err := utils.CopyLimited(outFile, rc, remaining)
+		remaining -= written
+		if err != nil {
+			outFile.Close() // #nosec G104 -- error path already returning the copy error
+			rc.Close()      // #nosec G104 -- read side, on an error path already returning
 			return fmt.Errorf("failed to write file: %w", err)
 		}
-		outFile.Close()
-		rc.Close()
+		rc.Close() // #nosec G104 -- read side of the zip entry
+		if err := outFile.Close(); err != nil {
+			return fmt.Errorf("failed to write file: %w", err)
+		}
 	}
 
 	return nil

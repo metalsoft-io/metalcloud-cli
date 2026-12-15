@@ -1924,7 +1924,7 @@ func init() {
 	serverCmd.AddCommand(serverReplaceCmd)
 	serverReplaceCmd.Flags().StringVar(&serverFlags.replacementServerId, "replacement-server-id", "", "The ID of the server to put in its place")
 	serverReplaceCmd.Flags().BoolVar(&serverFlags.acceptDowngrade, "accept-downgrade", false, "Accept a replacement with less RAM, cores or disk than the instance had")
-	serverReplaceCmd.MarkFlagRequired("replacement-server-id")
+	serverReplaceCmd.MarkFlagRequired("replacement-server-id") // #nosec G104 -- flag is defined above; only fails for unknown flag names
 
 	serverCmd.AddCommand(serverCleanupCmd)
 

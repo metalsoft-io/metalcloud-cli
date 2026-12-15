@@ -186,11 +186,11 @@ func init() {
 
 	routeDomainCmd.AddCommand(routeDomainCreateCmd)
 	routeDomainCreateCmd.Flags().StringVar(&routeDomainFlags.configSource, "config-source", "", "Source of the new route domain configuration. Can be 'pipe' or path to a JSON/YAML file.")
-	routeDomainCreateCmd.MarkFlagRequired("config-source")
+	routeDomainCreateCmd.MarkFlagRequired("config-source") // #nosec G104 -- flag is defined above; only fails for unknown flag names
 
 	routeDomainCmd.AddCommand(routeDomainUpdateCmd)
 	routeDomainUpdateCmd.Flags().StringVar(&routeDomainFlags.configSource, "config-source", "", "Source of the route domain configuration updates. Can be 'pipe' or path to a JSON/YAML file.")
-	routeDomainUpdateCmd.MarkFlagRequired("config-source")
+	routeDomainUpdateCmd.MarkFlagRequired("config-source") // #nosec G104 -- flag is defined above; only fails for unknown flag names
 
 	routeDomainCmd.AddCommand(routeDomainDeleteCmd)
 

@@ -538,8 +538,8 @@ func SetPassword(ctx context.Context, userId string, password string) error {
 		return fmt.Errorf("request failed: %w", err)
 	}
 	defer func() {
-		io.Copy(io.Discard, httpRes.Body) //nolint:errcheck
-		httpRes.Body.Close()
+		_, _ = io.Copy(io.Discard, httpRes.Body) // draining the body so the connection can be reused
+		httpRes.Body.Close()                     // #nosec G104 -- closing a fully read response body
 	}()
 
 	respBody, err := io.ReadAll(httpRes.Body)

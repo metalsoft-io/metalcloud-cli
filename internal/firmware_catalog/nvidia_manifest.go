@@ -126,7 +126,7 @@ func (e *NvidiaManifestError) Error() string {
 // LoadNvidiaManifest reads and validates a manifest file. It does not look at the package files,
 // see VerifyNvidiaPackageFiles.
 func LoadNvidiaManifest(manifestPath string) (*NvidiaBundleManifest, error) {
-	content, err := os.ReadFile(manifestPath)
+	content, err := os.ReadFile(manifestPath) // #nosec G304 -- path comes from the CLI user's flags or config
 	if err != nil {
 		return nil, fmt.Errorf("failed to read NVIDIA bundle manifest: %w", err)
 	}
@@ -487,7 +487,7 @@ func resolvePackageFile(root string, packageFile string) (string, error) {
 
 // fileSha256 streams a file through SHA-256 and returns the lowercase hex digest.
 func fileSha256(filePath string) (string, error) {
-	file, err := os.Open(filePath)
+	file, err := os.Open(filePath) // #nosec G304 -- path comes from the CLI user's flags or config
 	if err != nil {
 		return "", fmt.Errorf("failed to open %s: %w", filePath, err)
 	}

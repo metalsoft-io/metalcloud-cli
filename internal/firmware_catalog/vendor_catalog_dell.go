@@ -143,7 +143,7 @@ func (vc *VendorCatalog) processDellCatalog(ctx context.Context) error {
 			return fmt.Errorf("failed to create temp file: %v", err)
 		}
 		defer os.Remove(tempFile.Name())
-		tempFile.Close()
+		tempFile.Close() // #nosec G104 -- empty temp file closed only to reuse its name
 
 		localPath = tempFile.Name()
 
@@ -227,8 +227,8 @@ func (vc *VendorCatalog) processDellCatalog(ctx context.Context) error {
 			ExternalId:             sdk.PtrString(component.Path),
 			Name:                   component.Name.Display,
 			VendorInfoUrl:          sdk.PtrString(component.ImportantInfo.URL),
-			VendorDownloadUrl:      baseVendorDownloadUrl.JoinPath(component.Path).String(),
-			CacheDownloadUrl:       nil, //	Will be set after the binary is downloaded
+			VendorDownloadUrl:      baseVendorDownloadUrl.JoinPath(component.Path).String(), // #nosec G125 -- JoinPath cleans ../ and keeps the host
+			CacheDownloadUrl:       nil,                                                     //	Will be set after the binary is downloaded
 			PackageId:              sdk.PtrString(component.PackageID),
 			PackageVersion:         sdk.PtrString(component.VendorVersion),
 			RebootRequired:         rebootRequired,

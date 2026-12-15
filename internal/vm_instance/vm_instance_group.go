@@ -627,11 +627,11 @@ func VMInstanceGroupNetworkConnectFromFlags(ctx context.Context, infrastructureI
 	}
 
 	if mtu != "" {
-		mtuNumerical, err := utils.GetInt64FromString(mtu)
+		mtuNumerical, err := utils.GetInt32FromString(mtu, "mtu")
 		if err != nil {
 			return err
 		}
-		create.Mtu = sdk.PtrInt32(int32(mtuNumerical))
+		create.Mtu = sdk.PtrInt32(mtuNumerical)
 	}
 
 	return vmInstanceGroupNetworkConnect(ctx, infrastructureIdOrLabel, vmInstanceGroupId, create)
@@ -694,11 +694,11 @@ func VMInstanceGroupNetworkUpdateFromFlags(ctx context.Context, infrastructureId
 	}
 
 	if mtu != "" {
-		mtuNumerical, err := utils.GetInt64FromString(mtu)
+		mtuNumerical, err := utils.GetInt32FromString(mtu, "mtu")
 		if err != nil {
 			return err
 		}
-		update.Mtu = sdk.PtrInt32(int32(mtuNumerical))
+		update.Mtu = sdk.PtrInt32(mtuNumerical)
 	}
 
 	return vmInstanceGroupNetworkUpdate(ctx, infrastructureIdOrLabel, vmInstanceGroupId, connectionId, update)

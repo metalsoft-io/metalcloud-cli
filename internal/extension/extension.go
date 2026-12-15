@@ -278,8 +278,13 @@ func ExtensionListRepo(ctx context.Context, repoUrl string, repoUsername string,
 	}
 
 	// This map stores all files for an extension and will be used to check if their information is correct
+	repoExtensions, err := getRepositoryExtensions(tree)
+	if err != nil {
+		return err
+	}
+
 	repoMap := make(map[string]RepositoryExtensionInfo)
-	for templatePrefix, repoTemplate := range getRepositoryExtensions(tree) {
+	for templatePrefix, repoTemplate := range repoExtensions {
 		err = processExtensionContent(&repoTemplate)
 		if err != nil {
 			// Ignore extension with errors - they may be using old format
@@ -339,7 +344,10 @@ func ExtensionCreateFromRepo(ctx context.Context, extensionPath string, repoUrl 
 		return fmt.Errorf("failed to clone extension repository: %w", err)
 	}
 
-	repoMap := getRepositoryExtensions(tree)
+	repoMap, err := getRepositoryExtensions(tree)
+	if err != nil {
+		return err
+	}
 
 	extension, ok := repoMap[extensionPath]
 	if !ok {

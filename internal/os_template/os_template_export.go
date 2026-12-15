@@ -45,7 +45,7 @@ func OsTemplateExport(ctx context.Context, osTemplateId string, outputPath strin
 	defer os.RemoveAll(tmpDir)
 
 	assetsDir := filepath.Join(tmpDir, "assets")
-	if err := os.MkdirAll(assetsDir, 0755); err != nil {
+	if err := os.MkdirAll(assetsDir, 0755); err != nil { // #nosec G301 -- exported template files meant to be shared
 		return fmt.Errorf("failed to create assets directory: %w", err)
 	}
 
@@ -115,7 +115,7 @@ func OsTemplateExport(ctx context.Context, osTemplateId string, outputPath strin
 	}
 
 	yamlPath := filepath.Join(tmpDir, templateFileName)
-	if err := os.WriteFile(yamlPath, yamlData, 0644); err != nil {
+	if err := os.WriteFile(yamlPath, yamlData, 0644); err != nil { // #nosec G306 -- exported template files meant to be shared
 		return fmt.Errorf("failed to write template.yaml: %w", err)
 	}
 

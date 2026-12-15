@@ -702,12 +702,12 @@ func init() {
 
 	osTemplateCmd.AddCommand(osTemplateListDirectoryCmd)
 	osTemplateListDirectoryCmd.Flags().StringVar(&osTemplateFlags.dir, "dir", "", "Local directory holding the OS templates.")
-	osTemplateListDirectoryCmd.MarkFlagRequired("dir")
+	osTemplateListDirectoryCmd.MarkFlagRequired("dir") // #nosec G104 -- flag is defined above; only fails for unknown flag names
 
 	osTemplateCmd.AddCommand(osTemplateCreateFromDirectoryCmd)
 	osTemplateCreateFromDirectoryCmd.Flags().StringVar(&osTemplateFlags.dir, "dir", "", "Local directory holding the OS templates.")
 	osTemplateCreateFromDirectoryCmd.Flags().StringVar(&osTemplateFlags.name, "name", "", "Name of the OS template.")
 	osTemplateCreateFromDirectoryCmd.Flags().StringVar(&osTemplateFlags.label, "label", "", "Label of the OS template.")
 	osTemplateCreateFromDirectoryCmd.Flags().StringVar(&osTemplateFlags.sourceIso, "source-iso", "", "The source ISO image path.")
-	osTemplateCreateFromDirectoryCmd.MarkFlagRequired("dir")
+	osTemplateCreateFromDirectoryCmd.MarkFlagRequired("dir") // #nosec G104 -- flag is defined above; only fails for unknown flag names
 }

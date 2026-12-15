@@ -685,7 +685,7 @@ func init() {
 
 	extensionCmd.AddCommand(extensionCreateCmd)
 	extensionCreateCmd.Flags().StringVar(&extensionFlags.definitionSource, "definition-source", "", "Source of the extension definition. Can be 'pipe' or path to a JSON file.")
-	extensionCreateCmd.MarkFlagRequired("definition-source")
+	extensionCreateCmd.MarkFlagRequired("definition-source") // #nosec G104 -- flag is defined above; only fails for unknown flag names
 
 	extensionCmd.AddCommand(extensionUpdateCmd)
 	extensionUpdateCmd.Flags().StringVar(&extensionFlags.definitionSource, "definition-source", "", "Source of the updated extension definition. Can be 'pipe' or path to a JSON file.")
@@ -717,7 +717,7 @@ func init() {
 
 	extensionSiteConfigCmd.AddCommand(extensionSiteConfigSetCmd)
 	extensionSiteConfigSetCmd.Flags().StringVar(&extensionFlags.configSource, "config-source", "", "Source of the site configuration values. Can be 'pipe' or path to a JSON file.")
-	extensionSiteConfigSetCmd.MarkFlagRequired("config-source")
+	extensionSiteConfigSetCmd.MarkFlagRequired("config-source") // #nosec G104 -- flag is defined above; only fails for unknown flag names
 
 	extensionSiteConfigCmd.AddCommand(extensionSiteConfigDeleteCmd)
 	extensionSiteConfigCmd.AddCommand(extensionSiteConfigListForSiteCmd)

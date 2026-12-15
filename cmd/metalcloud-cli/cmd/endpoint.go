@@ -498,7 +498,7 @@ func init() {
 
 	endpointCmd.AddCommand(endpointCreateBulkCmd)
 	endpointCreateBulkCmd.Flags().StringVar(&endpointFlags.configSource, "config-source", "", "Source of the endpoints list. Can be 'pipe' or path to a JSON/YAML file.")
-	endpointCreateBulkCmd.MarkFlagRequired("config-source")
+	endpointCreateBulkCmd.MarkFlagRequired("config-source") // #nosec G104 -- flag is defined above; only fails for unknown flag names
 
 	endpointCmd.AddCommand(endpointUpdateCmd)
 	endpointUpdateCmd.Flags().StringVar(&endpointFlags.configSource, "config-source", "", "Source of the endpoint configuration to update. Can be 'pipe' or path to a JSON file.")

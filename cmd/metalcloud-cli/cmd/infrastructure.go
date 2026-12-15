@@ -726,18 +726,18 @@ func init() {
 	infrastructureUtilizationCmd.Flags().BoolVar(&infrastructureUtilFlags.showInstances, "show-instances", false, "If set, will display instance utilizations.")
 	infrastructureUtilizationCmd.Flags().BoolVar(&infrastructureUtilFlags.showDrives, "show-drives", false, "If set, will display drive utilizations.")
 	infrastructureUtilizationCmd.Flags().BoolVar(&infrastructureUtilFlags.showSubnets, "show-subnets", false, "If set, will display subnet utilizations.")
-	infrastructureUtilizationCmd.MarkFlagRequired("user-id")
-	infrastructureUtilizationCmd.MarkFlagRequired("start-time")
-	infrastructureUtilizationCmd.MarkFlagRequired("end-time")
+	infrastructureUtilizationCmd.MarkFlagRequired("user-id")    // #nosec G104 -- flag is defined above; only fails for unknown flag names
+	infrastructureUtilizationCmd.MarkFlagRequired("start-time") // #nosec G104 -- flag is defined above; only fails for unknown flag names
+	infrastructureUtilizationCmd.MarkFlagRequired("end-time")   // #nosec G104 -- flag is defined above; only fails for unknown flag names
 
 	infrastructureCmd.AddCommand(infrastructureUtilizationSummaryCmd)
 	infrastructureUtilizationSummaryCmd.Flags().IntVar(&infrastructureUtilSummaryFlags.userId, "user-id", 0, "ID of the user to include in the report.")
 	infrastructureUtilizationSummaryCmd.Flags().TimeVar(&infrastructureUtilSummaryFlags.startTime, "start-time", time.Now().Add(-time.Duration(time.Now().Day())), []string{time.RFC3339, time.DateOnly}, "Start time for the report.")
 	infrastructureUtilizationSummaryCmd.Flags().TimeVar(&infrastructureUtilSummaryFlags.endTime, "end-time", time.Now(), []string{time.RFC3339, time.DateOnly}, "End time for the report.")
 	infrastructureUtilizationSummaryCmd.Flags().IntSliceVar(&infrastructureUtilSummaryFlags.infrastructureIds, "infrastructure-id", []int{}, "Infrastructure IDs to include in the report.")
-	infrastructureUtilizationSummaryCmd.MarkFlagRequired("user-id")
-	infrastructureUtilizationSummaryCmd.MarkFlagRequired("start-time")
-	infrastructureUtilizationSummaryCmd.MarkFlagRequired("end-time")
+	infrastructureUtilizationSummaryCmd.MarkFlagRequired("user-id")    // #nosec G104 -- flag is defined above; only fails for unknown flag names
+	infrastructureUtilizationSummaryCmd.MarkFlagRequired("start-time") // #nosec G104 -- flag is defined above; only fails for unknown flag names
+	infrastructureUtilizationSummaryCmd.MarkFlagRequired("end-time")   // #nosec G104 -- flag is defined above; only fails for unknown flag names
 
 	infrastructureCmd.AddCommand(infrastructureUpdateMetadataCmd)
 	infrastructureUpdateMetadataCmd.Flags().StringVar(&infrastructureMetadataFlags.configSource, "config-source", "", "Source of the infrastructure metadata configuration. Can be 'pipe' or path to a JSON file.")

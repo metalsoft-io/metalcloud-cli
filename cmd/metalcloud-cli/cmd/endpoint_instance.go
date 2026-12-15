@@ -1126,11 +1126,11 @@ func init() {
 
 	endpointInstanceCmd.AddCommand(endpointInstanceUpdateConfigCmd)
 	endpointInstanceUpdateConfigCmd.Flags().StringVar(&endpointInstanceFlags.configSource, "config-source", "", "Source of the updated configuration. Can be 'pipe' or path to a JSON/YAML file.")
-	endpointInstanceUpdateConfigCmd.MarkFlagRequired("config-source")
+	endpointInstanceUpdateConfigCmd.MarkFlagRequired("config-source") // #nosec G104 -- flag is defined above; only fails for unknown flag names
 
 	endpointInstanceCmd.AddCommand(endpointInstanceUpdateMetaCmd)
 	endpointInstanceUpdateMetaCmd.Flags().StringVar(&endpointInstanceFlags.configSource, "config-source", "", "Source of the metadata. Can be 'pipe' or path to a JSON/YAML file.")
-	endpointInstanceUpdateMetaCmd.MarkFlagRequired("config-source")
+	endpointInstanceUpdateMetaCmd.MarkFlagRequired("config-source") // #nosec G104 -- flag is defined above; only fails for unknown flag names
 
 	// Endpoint Instance Group management commands.
 	rootCmd.AddCommand(endpointInstanceGroupCmd)
@@ -1160,11 +1160,11 @@ func init() {
 
 	endpointInstanceGroupCmd.AddCommand(endpointInstanceGroupUpdateConfigCmd)
 	endpointInstanceGroupUpdateConfigCmd.Flags().StringVar(&endpointInstanceGroupFlags.configSource, "config-source", "", "Source of the updated configuration. Can be 'pipe' or path to a JSON/YAML file.")
-	endpointInstanceGroupUpdateConfigCmd.MarkFlagRequired("config-source")
+	endpointInstanceGroupUpdateConfigCmd.MarkFlagRequired("config-source") // #nosec G104 -- flag is defined above; only fails for unknown flag names
 
 	endpointInstanceGroupCmd.AddCommand(endpointInstanceGroupUpdateMetaCmd)
 	endpointInstanceGroupUpdateMetaCmd.Flags().StringVar(&endpointInstanceGroupFlags.configSource, "config-source", "", "Source of the metadata. Can be 'pipe' or path to a JSON/YAML file.")
-	endpointInstanceGroupUpdateMetaCmd.MarkFlagRequired("config-source")
+	endpointInstanceGroupUpdateMetaCmd.MarkFlagRequired("config-source") // #nosec G104 -- flag is defined above; only fails for unknown flag names
 
 	endpointInstanceGroupCmd.AddCommand(endpointInstanceGroupInstancesCmd)
 
@@ -1228,7 +1228,7 @@ func init() {
 
 	endpointInstanceGroupACLCmd.AddCommand(endpointInstanceGroupACLUpdateCmd)
 	endpointInstanceGroupACLUpdateCmd.Flags().StringVar(&endpointInstanceGroupFlags.configSource, "config-source", "", "Source of the updated rule. Can be 'pipe' or path to a JSON/YAML file.")
-	endpointInstanceGroupACLUpdateCmd.MarkFlagRequired("config-source")
+	endpointInstanceGroupACLUpdateCmd.MarkFlagRequired("config-source") // #nosec G104 -- flag is defined above; only fails for unknown flag names
 
 	endpointInstanceGroupACLCmd.AddCommand(endpointInstanceGroupACLRemoveCmd)
 }

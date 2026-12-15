@@ -60,7 +60,7 @@ func ipToUint(s string) uint32 {
 }
 
 func uintToIP(v uint32) string {
-	return net.IPv4(byte(v>>24), byte(v>>16), byte(v>>8), byte(v)).String()
+	return net.IPv4(byte(v>>24), byte(v>>16), byte(v>>8), byte(v)).String() // #nosec G115 -- byte() deliberately takes the low 8 bits of each octet
 }
 
 // subnetHostAddrs returns the two addresses of a /31 (interfaceA = the gateway =

@@ -156,3 +156,29 @@ func TestReadConfigFromPipeOrFile(t *testing.T) {
 		t.Errorf("ReadConfigFromPipeOrFile(\"pipe\") = %q; want %q", read, testData)
 	}
 }
+
+func TestIntToInt32(t *testing.T) {
+	for _, v := range []int64{0, 9000, -1, 2147483647, -2147483648} {
+		got, err := IntToInt32(v, "n")
+		if err != nil || int64(got) != v {
+			t.Errorf("IntToInt32(%d) = %d, %v", v, got, err)
+		}
+	}
+	for _, v := range []int64{2147483648, -2147483649, 4294976296} {
+		if got, err := IntToInt32(v, "mtu"); err == nil {
+			t.Errorf("IntToInt32(%d) = %d, want an error", v, got)
+		}
+	}
+}
+
+func TestGetInt32FromString(t *testing.T) {
+	if got, err := GetInt32FromString("9000", "mtu"); err != nil || got != 9000 {
+		t.Errorf("GetInt32FromString(9000) = %d, %v", got, err)
+	}
+	// 4294976296 is 2^32 + 9000: a plain int32 cast would turn it into 9000.
+	for _, in := range []string{"4294976296", "abc", ""} {
+		if got, err := GetInt32FromString(in, "mtu"); err == nil {
+			t.Errorf("GetInt32FromString(%q) = %d, want an error", in, got)
+		}
+	}
+}

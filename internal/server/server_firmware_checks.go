@@ -292,7 +292,7 @@ func collapseComponentNames(names []string) []string {
 			continue
 		}
 		number := 0
-		fmt.Sscanf(name[digits:], "%d", &number)
+		fmt.Sscanf(name[digits:], "%d", &number) // #nosec G104 -- input is all digits, checked just above
 		if first >= 0 && name[:digits] == prefix && number == last+1 {
 			last = number
 			continue

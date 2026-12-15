@@ -180,11 +180,11 @@ func init() {
 
 	emailTemplateCmd.AddCommand(emailTemplateCreateCmd)
 	emailTemplateCreateCmd.Flags().StringVar(&emailTemplateFlags.configSource, "config-source", "", "Source of the new template configuration. Can be 'pipe' or path to a JSON/YAML file.")
-	emailTemplateCreateCmd.MarkFlagRequired("config-source")
+	emailTemplateCreateCmd.MarkFlagRequired("config-source") // #nosec G104 -- flag is defined above; only fails for unknown flag names
 
 	emailTemplateCmd.AddCommand(emailTemplateUpdateCmd)
 	emailTemplateUpdateCmd.Flags().StringVar(&emailTemplateFlags.configSource, "config-source", "", "Source of the updated configuration. Can be 'pipe' or path to a JSON/YAML file.")
-	emailTemplateUpdateCmd.MarkFlagRequired("config-source")
+	emailTemplateUpdateCmd.MarkFlagRequired("config-source") // #nosec G104 -- flag is defined above; only fails for unknown flag names
 
 	emailTemplateCmd.AddCommand(emailTemplateDeleteCmd)
 }

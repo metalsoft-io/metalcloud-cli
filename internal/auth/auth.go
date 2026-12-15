@@ -262,7 +262,7 @@ func authConfigRequest(ctx context.Context, method, path string, body interface{
 
 	// Re-wrap the body so response_inspector can read it for error formatting.
 	respBody, readErr := io.ReadAll(resp.Body)
-	resp.Body.Close()
+	resp.Body.Close() // #nosec G104 -- closing a fully read response body
 	resp.Body = io.NopCloser(bytes.NewBuffer(respBody))
 	if readErr != nil {
 		return resp, readErr

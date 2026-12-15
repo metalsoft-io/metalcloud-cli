@@ -95,7 +95,7 @@ func readTemplateFile(key, path string) (string, error) {
 	if path == "" {
 		return "", fmt.Errorf("%s is required (path to the .j2 template file)", key)
 	}
-	data, err := os.ReadFile(path)
+	data, err := os.ReadFile(path) // #nosec G304 -- path comes from the CLI user's flags or config
 	if err != nil {
 		return "", fmt.Errorf("%s: cannot read template file %q: %w", key, path, err)
 	}
@@ -111,12 +111,12 @@ func resolveLabel(value, def string) string {
 
 func resolvePriority(value *int, def int) (int32, error) {
 	if value == nil {
-		return int32(def), nil
+		return int32(def), nil // #nosec G115 -- def is one of the package's small default priorities
 	}
 	if *value < 0 {
 		return 0, fmt.Errorf("profile priority must be a non-negative integer")
 	}
-	return int32(*value), nil
+	return utils.IntToInt32(*value, "profile priority")
 }
 
 func resolveApplyMode(value string) (string, error) {

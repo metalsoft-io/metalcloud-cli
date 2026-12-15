@@ -72,7 +72,7 @@ func SetApiClient(ctx context.Context, apiEndpoint string, apiKey string, debug 
 	if insecure {
 		cfg.HTTPClient = &http.Client{
 			Transport: &http.Transport{
-				TLSClientConfig: &tls.Config{InsecureSkipVerify: true},
+				TLSClientConfig: &tls.Config{InsecureSkipVerify: true}, // #nosec G402 -- only when the user passes --insecure / -i
 			},
 		}
 	}

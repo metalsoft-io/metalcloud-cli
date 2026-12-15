@@ -245,7 +245,7 @@ func init() {
 	// Role create
 	roleCmd.AddCommand(roleCreateCmd)
 	roleCreateCmd.Flags().StringVar(&roleFlags.configSource, "config-source", "", "Source of the role configuration. Can be 'pipe' or path to a JSON file.")
-	roleCreateCmd.MarkFlagRequired("config-source")
+	roleCreateCmd.MarkFlagRequired("config-source") // #nosec G104 -- flag is defined above; only fails for unknown flag names
 
 	// Role delete
 	roleCmd.AddCommand(roleDeleteCmd)
@@ -253,5 +253,5 @@ func init() {
 	// Role update
 	roleCmd.AddCommand(roleUpdateCmd)
 	roleUpdateCmd.Flags().StringVar(&roleFlags.configSource, "config-source", "", "Source of the role configuration. Can be 'pipe' or path to a JSON file.")
-	roleUpdateCmd.MarkFlagRequired("config-source")
+	roleUpdateCmd.MarkFlagRequired("config-source") // #nosec G104 -- flag is defined above; only fails for unknown flag names
 }

@@ -81,7 +81,7 @@ func init() {
 
 	// Add hidden flag to enable development mode
 	rootCmd.PersistentFlags().BoolVarP(&system.AllowDevelop, "allow_develop", "x", false, "Allow development mode")
-	rootCmd.PersistentFlags().MarkHidden("allow_develop")
+	rootCmd.PersistentFlags().MarkHidden("allow_develop") // #nosec G104 -- flag is defined on the line above; only fails for unknown names
 
 	err := viper.BindPFlags(rootCmd.PersistentFlags())
 	if err != nil {

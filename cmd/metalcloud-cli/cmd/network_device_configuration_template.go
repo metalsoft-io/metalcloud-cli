@@ -84,8 +84,8 @@ Examples:
 	}
 
 	networkDeviceConfigurationTemplateConfigExampleCmd = &cobra.Command{
-		Use:   "config-example",
-		Short: "Generate example configuration template for network device configuration template",
+		Use:          "config-example",
+		Short:        "Generate example configuration template for network device configuration template",
 		SilenceUsage: true,
 		Annotations:  map[string]string{system.REQUIRED_PERMISSION: system.PERMISSION_NETWORK_DEVICE_CONFIGURATION_TEMPLATES_READ},
 		RunE: func(cmd *cobra.Command, args []string) error {
@@ -349,11 +349,11 @@ Examples:
 	networkDeviceConfigurationTemplateCmd.AddCommand(networkDeviceConfigurationTemplateImportLibraryCmd)
 	networkDeviceConfigurationTemplateImportLibraryCmd.Flags().StringVar(&networkDeviceConfigurationTemplateFlags.dir, "dir", "", "Directory holding the template descriptor files (*.json, *.yaml, *.yml).")
 	networkDeviceConfigurationTemplateImportLibraryCmd.Flags().BoolVar(&networkDeviceConfigurationTemplateFlags.dryRun, "dry-run", false, "Report what would be imported without creating anything.")
-	networkDeviceConfigurationTemplateImportLibraryCmd.MarkFlagRequired("dir")
+	networkDeviceConfigurationTemplateImportLibraryCmd.MarkFlagRequired("dir") // #nosec G104 -- flag is defined above; only fails for unknown flag names
 
 	networkDeviceConfigurationTemplateCmd.AddCommand(networkDeviceConfigurationTemplateExportLibraryCmd)
 	networkDeviceConfigurationTemplateExportLibraryCmd.Flags().StringVar(&networkDeviceConfigurationTemplateFlags.dir, "dir", "", "Directory to write the exported descriptor files into (created if missing).")
-	networkDeviceConfigurationTemplateExportLibraryCmd.MarkFlagRequired("dir")
+	networkDeviceConfigurationTemplateExportLibraryCmd.MarkFlagRequired("dir") // #nosec G104 -- flag is defined above; only fails for unknown flag names
 
 	networkDeviceConfigurationTemplateCmd.AddCommand(networkDeviceConfigurationTemplateListLibrariesCmd)
 

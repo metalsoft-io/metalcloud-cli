@@ -203,8 +203,8 @@ func init() {
 	authLdapCmd.AddCommand(authLdapMappingAddCmd)
 	authLdapMappingAddCmd.Flags().StringVar(&authFlags.roleName, "role-name", "", "Role name to map to the LDAP group.")
 	authLdapMappingAddCmd.Flags().Int32Var(&authFlags.priority, "priority", 10, "Mapping priority.")
-	authLdapMappingAddCmd.MarkFlagRequired("role-name")
-	authLdapMappingAddCmd.MarkFlagRequired("priority")
+	authLdapMappingAddCmd.MarkFlagRequired("role-name") // #nosec G104 -- flag is defined above; only fails for unknown flag names
+	authLdapMappingAddCmd.MarkFlagRequired("priority")  // #nosec G104 -- flag is defined above; only fails for unknown flag names
 
 	authLdapCmd.AddCommand(authLdapMappingUpdateCmd)
 	authLdapMappingUpdateCmd.Flags().StringVar(&authFlags.roleName, "role-name", "", "Role name to map to the LDAP group.")

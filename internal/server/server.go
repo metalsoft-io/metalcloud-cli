@@ -264,7 +264,7 @@ func ServerList(ctx context.Context, flags ListFlags) error {
 	apply(flags.FilterFirmwareBackupEnabled, request.FilterFirmwareBackupEnabled)
 	apply(flags.FilterFirmwareDriftDetection, request.FilterFirmwareDriftDetectionEnabled)
 	apply(flags.FilterTags, request.FilterTags)
-	apply(flags.FilterInfrastructureId, request.FilterInstanceInfrastructureInfrastructureId)
+	apply(flags.FilterInfrastructureId, request.FilterInstanceInfrastructureId)
 	apply(flags.FilterOwnerId, request.FilterInstanceInfrastructureUserIdOwner)
 
 	// Raw-body parse: the SDK Server model types ServerMetricsMetadata as a map but

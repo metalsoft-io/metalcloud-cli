@@ -2,7 +2,10 @@ package utils
 
 import (
 	"encoding/json"
+	"errors"
 	"fmt"
+	"io"
+	"math"
 	"os"
 	"regexp"
 	"strconv"
@@ -62,6 +65,41 @@ func GetInt64FromString(input string) (int64, error) {
 	return result, nil
 }
 
+// ErrTooLarge is returned by CopyLimited when the source holds more than the limit.
+var ErrTooLarge = errors.New("data exceeds the size limit")
+
+// CopyLimited copies src to dst like io.Copy, but stops and returns ErrTooLarge once more than
+// limit bytes have come through. Use it for decompressed or downloaded data, whose size is not known
+// in advance, so a small archive cannot fill the disk.
+func CopyLimited(dst io.Writer, src io.Reader, limit int64) (int64, error) {
+	n, err := io.Copy(dst, io.LimitReader(src, limit+1))
+	if err != nil {
+		return n, err
+	}
+	if n > limit {
+		return n, fmt.Errorf("%w of %d bytes", ErrTooLarge, limit)
+	}
+	return n, nil
+}
+
+// IntToInt32 converts value to int32, failing instead of wrapping when it is out of range.
+// name is the value's name in the error, such as "mtu".
+func IntToInt32[T ~int | ~int64](value T, name string) (int32, error) {
+	if int64(value) < math.MinInt32 || int64(value) > math.MaxInt32 {
+		return 0, fmt.Errorf("%s %d is out of range (%d to %d)", name, int64(value), math.MinInt32, math.MaxInt32)
+	}
+	return int32(value), nil
+}
+
+// GetInt32FromString parses input as an int32, failing instead of wrapping when it is out of range.
+func GetInt32FromString(input string, name string) (int32, error) {
+	value, err := GetInt64FromString(input)
+	if err != nil {
+		return 0, err
+	}
+	return IntToInt32(value, name)
+}
+
 func ReadConfigFromPipe() ([]byte, error) {
 	stat, _ := os.Stdin.Stat()
 	if (stat.Mode() & os.ModeCharDevice) != 0 {
@@ -78,7 +116,7 @@ func ReadConfigFromPipe() ([]byte, error) {
 }
 
 func ReadConfigFromFile(configSource string) ([]byte, error) {
-	content, err := os.ReadFile(configSource)
+	content, err := os.ReadFile(configSource) // #nosec G304 -- path comes from the CLI user's flags or config
 	if err != nil {
 		return nil, err
 	}

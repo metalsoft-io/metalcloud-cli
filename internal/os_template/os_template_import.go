@@ -30,7 +30,7 @@ func OsTemplateImport(ctx context.Context, archivePath string, name string, labe
 
 	// Read and unmarshal template.yaml
 	yamlPath := filepath.Join(tmpDir, templateFileName)
-	yamlData, err := os.ReadFile(yamlPath)
+	yamlData, err := os.ReadFile(yamlPath) // #nosec G304 -- fixed file name inside the temp dir the CLI extracted to
 	if err != nil {
 		return fmt.Errorf("failed to read template.yaml: %w", err)
 	}
@@ -56,7 +56,7 @@ func OsTemplateImport(ctx context.Context, archivePath string, name string, labe
 	var assetsRoot *os.Root
 	defer func() {
 		if assetsRoot != nil {
-			assetsRoot.Close()
+			assetsRoot.Close() // #nosec G104 -- read-only root, closed in a defer
 		}
 	}()
 

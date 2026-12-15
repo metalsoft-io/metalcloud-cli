@@ -360,7 +360,11 @@ func SubnetCapacity(ctx context.Context, subnetId string, prefixLength int) erro
 
 	request := client.SubnetAPI.GetSubnetCapacity(ctx, subnetIdNumeric)
 	if prefixLength > 0 {
-		request = request.PrefixLength(int32(prefixLength))
+		prefixLength32, err := utils.IntToInt32(prefixLength, "prefix length")
+		if err != nil {
+			return err
+		}
+		request = request.PrefixLength(prefixLength32)
 	}
 
 	capacity, httpRes, err := request.Execute()

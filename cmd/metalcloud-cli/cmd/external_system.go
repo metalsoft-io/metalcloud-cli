@@ -221,7 +221,7 @@ func init() {
 
 	externalSystemCmd.AddCommand(externalSystemUpdateCmd)
 	externalSystemUpdateCmd.Flags().StringVar(&externalSystemFlags.configSource, "config-source", "", "Source of the updated configuration. Can be 'pipe' or path to a JSON/YAML file.")
-	externalSystemUpdateCmd.MarkFlagRequired("config-source")
+	externalSystemUpdateCmd.MarkFlagRequired("config-source") // #nosec G104 -- flag is defined above; only fails for unknown flag names
 
 	externalSystemCmd.AddCommand(externalSystemDeleteCmd)
 }

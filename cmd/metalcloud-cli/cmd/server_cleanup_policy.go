@@ -301,11 +301,11 @@ func init() {
 	serverCleanupPolicyCreateCmd.Flags().StringVar(&serverCleanupPolicyFlags.raidEvenDrives, "raid-even-drives", "", "RAID configuration for even number of drives (>2)")
 	serverCleanupPolicyCreateCmd.Flags().StringVar(&serverCleanupPolicyFlags.raidOddDrives, "raid-odd-drives", "", "RAID configuration for odd number of drives (>1)")
 	serverCleanupPolicyCreateCmd.Flags().StringVar(&serverCleanupPolicyFlags.skipRaidActions, "skip-raid-actions", "", "Comma-separated list of RAID actions to skip")
-	serverCleanupPolicyCreateCmd.MarkFlagRequired("label")
-	serverCleanupPolicyCreateCmd.MarkFlagRequired("raid-one-drive")
-	serverCleanupPolicyCreateCmd.MarkFlagRequired("raid-two-drives")
-	serverCleanupPolicyCreateCmd.MarkFlagRequired("raid-even-drives")
-	serverCleanupPolicyCreateCmd.MarkFlagRequired("raid-odd-drives")
+	serverCleanupPolicyCreateCmd.MarkFlagRequired("label")            // #nosec G104 -- flag is defined above; only fails for unknown flag names
+	serverCleanupPolicyCreateCmd.MarkFlagRequired("raid-one-drive")   // #nosec G104 -- flag is defined above; only fails for unknown flag names
+	serverCleanupPolicyCreateCmd.MarkFlagRequired("raid-two-drives")  // #nosec G104 -- flag is defined above; only fails for unknown flag names
+	serverCleanupPolicyCreateCmd.MarkFlagRequired("raid-even-drives") // #nosec G104 -- flag is defined above; only fails for unknown flag names
+	serverCleanupPolicyCreateCmd.MarkFlagRequired("raid-odd-drives")  // #nosec G104 -- flag is defined above; only fails for unknown flag names
 
 	serverCleanupPolicyCmd.AddCommand(serverCleanupPolicyUpdateCmd)
 	serverCleanupPolicyUpdateCmd.Flags().StringVar(&serverCleanupPolicyFlags.label, "label", "", "New label for the server cleanup policy")
