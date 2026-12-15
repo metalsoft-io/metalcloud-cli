@@ -32,6 +32,7 @@ Examples:
 
 ```
   -h, --help[=true|false]   help for ldap
+      --source string       Id of the LDAP source to use. Optional when only one LDAP source exists.
 ```
 
 ### Options inherited from parent commands

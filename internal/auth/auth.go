@@ -7,6 +7,7 @@ import (
 	"fmt"
 	"io"
 	"net/http"
+	"strings"
 
 	"github.com/metalsoft-io/metalcloud-cli/pkg/api"
 	"github.com/metalsoft-io/metalcloud-cli/pkg/formatter"
@@ -15,27 +16,23 @@ import (
 	sdk "github.com/metalsoft-io/metalcloud-sdk-go"
 )
 
-const (
-	defaultUserExternalIdentifier = "objectGUID"
-	defaultUsername               = "sAMAccountName"
-	defaultEmail                  = "mail"
-)
-
 type AuthLdapGroupMapping struct {
-	GroupName              string `json:"groupName"`
-	RoleName               string `json:"roleName"`
-	Priority               int32  `json:"priority"`
-	UserExternalIdentifier string `json:"userExternalIdentifier"`
-	Username               string `json:"username"`
-	Email                  string `json:"email"`
+	GroupName string `json:"groupName"`
+	RoleName  string `json:"roleName"`
+	Priority  int32  `json:"priority"`
 }
 
 type AuthLdapMappingOptions struct {
-	RoleName               string
-	Priority               int32
-	UserExternalIdentifier *string
-	Username               *string
-	Email                  *string
+	SourceID string
+	RoleName string
+	Priority int32
+}
+
+// AuthLdapMappingUpdateOptions leaves a mapping's role or priority unchanged when RoleName is empty or Priority is nil.
+type AuthLdapMappingUpdateOptions struct {
+	SourceID string
+	RoleName string
+	Priority *int32
 }
 
 var authLdapMappingPrintConfig = formatter.PrintConfig{
@@ -53,25 +50,10 @@ var authLdapMappingPrintConfig = formatter.PrintConfig{
 			Title: "Priority",
 			Order: 3,
 		},
-		"UserExternalIdentifier": {
-			Title:    "External Id",
-			MaxWidth: 30,
-			Order:    4,
-		},
-		"Username": {
-			Title:    "Username",
-			MaxWidth: 30,
-			Order:    5,
-		},
-		"Email": {
-			Title:    "Email",
-			MaxWidth: 30,
-			Order:    6,
-		},
 	},
 }
 
-func AuthLdapMappingList(ctx context.Context) error {
+func AuthLdapMappingList(ctx context.Context, sourceID string) error {
 	logger.Get().Info().Msgf("Listing all LDAP mappings")
 
 	authConfig, err := getAuthConfig(ctx)
@@ -79,7 +61,12 @@ func AuthLdapMappingList(ctx context.Context) error {
 		return err
 	}
 
-	mappings := getLdapGroupMapping(getLdapConfig(authConfig))
+	source, err := getLdapSource(authConfig, sourceID)
+	if err != nil {
+		return err
+	}
+
+	mappings := getLdapGroupMapping(source)
 
 	return formatter.PrintResult(mappings, &authLdapMappingPrintConfig)
 }
@@ -87,146 +74,116 @@ func AuthLdapMappingList(ctx context.Context) error {
 func AuthLdapMappingAdd(ctx context.Context, groupName string, opts AuthLdapMappingOptions) error {
 	logger.Get().Info().Msgf("Adding LDAP mapping for group '%s'", groupName)
 
-	authConfig, err := getAuthConfig(ctx)
-	if err != nil {
-		return err
-	}
-
-	ldapConfig := getLdapConfig(authConfig)
-	if ldapConfig == nil {
-		return fmt.Errorf("no LDAP configuration found")
-	}
-
-	if ldapConfig["groupsMapping"] == nil {
-		ldapConfig["groupsMapping"] = []interface{}{}
-	}
-
-	for _, mapping := range ldapConfig["groupsMapping"].([]interface{}) {
-		if mapping.(map[string]interface{})["groupName"] == groupName {
-			return fmt.Errorf("mapping for LDAP group '%s' already exists", groupName)
+	return editLdapSource(ctx, opts.SourceID, func(source map[string]interface{}) error {
+		if source["groupsMapping"] == nil {
+			source["groupsMapping"] = []interface{}{}
 		}
-	}
 
-	newMapping := map[string]interface{}{
-		"groupName":              groupName,
-		"roleName":               opts.RoleName,
-		"priority":               float64(opts.Priority),
-		"userExternalIdentifier": defaultUserExternalIdentifier,
-		"username":               defaultUsername,
-		"email":                  defaultEmail,
-	}
-	if opts.UserExternalIdentifier != nil && *opts.UserExternalIdentifier != "" {
-		newMapping["userExternalIdentifier"] = *opts.UserExternalIdentifier
-	}
-	if opts.Username != nil && *opts.Username != "" {
-		newMapping["username"] = *opts.Username
-	}
-	if opts.Email != nil && *opts.Email != "" {
-		newMapping["email"] = *opts.Email
-	}
+		for _, mapping := range source["groupsMapping"].([]interface{}) {
+			if mapping.(map[string]interface{})["groupName"] == groupName {
+				return fmt.Errorf("mapping for LDAP group '%s' already exists", groupName)
+			}
+		}
 
-	ldapConfig["groupsMapping"] = append(ldapConfig["groupsMapping"].([]interface{}), newMapping)
+		newMapping := map[string]interface{}{
+			"groupName": groupName,
+			"roleName":  opts.RoleName,
+			"priority":  float64(opts.Priority),
+		}
 
-	authConfig, err = patchAuthConfig(ctx, map[string]interface{}{"ldap": ldapConfig})
-	if err != nil {
-		return err
-	}
-
-	mappings := getLdapGroupMapping(getLdapConfig(authConfig))
-
-	return formatter.PrintResult(mappings, &authLdapMappingPrintConfig)
+		source["groupsMapping"] = append(source["groupsMapping"].([]interface{}), newMapping)
+		return nil
+	})
 }
 
-func AuthLdapMappingUpdate(ctx context.Context, groupName string, opts AuthLdapMappingOptions) error {
+func AuthLdapMappingUpdate(ctx context.Context, groupName string, opts AuthLdapMappingUpdateOptions) error {
 	logger.Get().Info().Msgf("Updating LDAP mapping for group '%s'", groupName)
 
-	authConfig, err := getAuthConfig(ctx)
-	if err != nil {
-		return err
-	}
-
-	ldapConfig := getLdapConfig(authConfig)
-	if ldapConfig == nil {
-		return fmt.Errorf("no LDAP configuration found")
-	}
-
-	if ldapConfig["groupsMapping"] == nil {
-		return fmt.Errorf("no LDAP group mapping found")
-	}
-
-	matchFound := false
-	for _, mapping := range ldapConfig["groupsMapping"].([]interface{}) {
-		m := mapping.(map[string]interface{})
-		if m["groupName"] == groupName {
-			if opts.RoleName != "" {
-				m["roleName"] = opts.RoleName
-			}
-			if opts.Priority != 0 {
-				m["priority"] = float64(opts.Priority)
-			}
-			applyOptionalStringWithDefault(m, "userExternalIdentifier", opts.UserExternalIdentifier, defaultUserExternalIdentifier)
-			applyOptionalStringWithDefault(m, "username", opts.Username, defaultUsername)
-			applyOptionalStringWithDefault(m, "email", opts.Email, defaultEmail)
-			matchFound = true
-			break
+	return editLdapSource(ctx, opts.SourceID, func(source map[string]interface{}) error {
+		if source["groupsMapping"] == nil {
+			return fmt.Errorf("no LDAP group mapping found")
 		}
-	}
 
-	if !matchFound {
-		return fmt.Errorf("no mapping found for LDAP group '%s'", groupName)
-	}
+		matchFound := false
+		for _, mapping := range source["groupsMapping"].([]interface{}) {
+			m := mapping.(map[string]interface{})
+			if m["groupName"] == groupName {
+				if opts.RoleName != "" {
+					m["roleName"] = opts.RoleName
+				}
+				if opts.Priority != nil {
+					m["priority"] = float64(*opts.Priority)
+				}
+				matchFound = true
+				break
+			}
+		}
 
-	authConfig, err = patchAuthConfig(ctx, map[string]interface{}{"ldap": ldapConfig})
-	if err != nil {
-		return err
-	}
-
-	mappings := getLdapGroupMapping(getLdapConfig(authConfig))
-
-	return formatter.PrintResult(mappings, &authLdapMappingPrintConfig)
+		if !matchFound {
+			return fmt.Errorf("no mapping found for LDAP group '%s'", groupName)
+		}
+		return nil
+	})
 }
 
-func AuthLdapMappingRemove(ctx context.Context, groupName string) error {
+func AuthLdapMappingRemove(ctx context.Context, groupName string, sourceID string) error {
 	logger.Get().Info().Msgf("Removing LDAP mapping for group '%s'", groupName)
 
+	return editLdapSource(ctx, sourceID, func(source map[string]interface{}) error {
+		if source["groupsMapping"] == nil {
+			return fmt.Errorf("no LDAP group mapping found")
+		}
+
+		matchFound := false
+		newGroupsMapping := []interface{}{}
+		for _, mapping := range source["groupsMapping"].([]interface{}) {
+			if mapping.(map[string]interface{})["groupName"] == groupName {
+				matchFound = true
+			} else {
+				newGroupsMapping = append(newGroupsMapping, mapping)
+			}
+		}
+
+		if !matchFound {
+			return fmt.Errorf("no mapping found for LDAP group '%s'", groupName)
+		}
+
+		source["groupsMapping"] = newGroupsMapping
+		return nil
+	})
+}
+
+// editLdapSource applies edit to the selected LDAP source and sends the whole ldap
+// list back with every other source unchanged (an older server's single ldap object
+// is sent back as that object). The backend keeps each source's bind credentials by
+// source id when they are omitted.
+func editLdapSource(ctx context.Context, sourceID string, edit func(source map[string]interface{}) error) error {
 	authConfig, err := getAuthConfig(ctx)
 	if err != nil {
 		return err
 	}
 
-	ldapConfig := getLdapConfig(authConfig)
-	if ldapConfig == nil {
-		return fmt.Errorf("no LDAP configuration found")
-	}
-
-	if ldapConfig["groupsMapping"] == nil {
-		return fmt.Errorf("no LDAP group mapping found")
-	}
-
-	matchFound := false
-	newGroupsMapping := []interface{}{}
-	for _, mapping := range ldapConfig["groupsMapping"].([]interface{}) {
-		if mapping.(map[string]interface{})["groupName"] == groupName {
-			matchFound = true
-		} else {
-			newGroupsMapping = append(newGroupsMapping, mapping)
-		}
-	}
-
-	if !matchFound {
-		return fmt.Errorf("no mapping found for LDAP group '%s'", groupName)
-	}
-
-	ldapConfig["groupsMapping"] = newGroupsMapping
-
-	authConfig, err = patchAuthConfig(ctx, map[string]interface{}{"ldap": ldapConfig})
+	source, err := getLdapSource(authConfig, sourceID)
 	if err != nil {
 		return err
 	}
 
-	mappings := getLdapGroupMapping(getLdapConfig(authConfig))
+	if err := edit(source); err != nil {
+		return err
+	}
 
-	return formatter.PrintResult(mappings, &authLdapMappingPrintConfig)
+	// source is an element of authConfig["ldap"], edited in place.
+	authConfig, err = patchAuthConfig(ctx, map[string]interface{}{"ldap": authConfig["ldap"]})
+	if err != nil {
+		return err
+	}
+
+	updated, err := getLdapSource(authConfig, stringValue(source["id"]))
+	if err != nil {
+		return err
+	}
+
+	return formatter.PrintResult(getLdapGroupMapping(updated), &authLdapMappingPrintConfig)
 }
 
 // The v7.4 SDK models the LDAP mapping fields (groupName/roleName/priority and the
@@ -340,18 +297,48 @@ func parseAuthConfigResponse(httpRes *http.Response, reqErr error) (map[string]i
 	return result, nil
 }
 
-func getLdapConfig(authConfig map[string]interface{}) map[string]interface{} {
-	if authConfig == nil {
-		return nil
+// getLdapSource returns the LDAP source with the given id. An empty sourceID selects
+// the only source, and is an error when there are several. The returned map is an
+// element of authConfig["ldap"], so edits to it show in authConfig.
+func getLdapSource(authConfig map[string]interface{}, sourceID string) (map[string]interface{}, error) {
+	// A server from before multiple LDAP sources sends its one LDAP configuration as an object, without an id.
+	if block, ok := authConfig["ldap"].(map[string]interface{}); ok {
+		if sourceID != "" {
+			return nil, fmt.Errorf("this server has a single LDAP configuration, leave out --source")
+		}
+		return block, nil
 	}
 
-	ldapConfig, ok := authConfig["ldap"]
-	if !ok || ldapConfig == nil {
-		logger.Get().Warn().Msg("No LDAP configuration found")
-		return nil
+	list, _ := authConfig["ldap"].([]interface{})
+	if len(list) == 0 {
+		return nil, fmt.Errorf("no LDAP sources configured")
 	}
 
-	return ldapConfig.(map[string]interface{})
+	sources := []map[string]interface{}{}
+	ids := []string{}
+	for _, item := range list {
+		source, ok := item.(map[string]interface{})
+		if !ok {
+			continue
+		}
+		sources = append(sources, source)
+		ids = append(ids, stringValue(source["id"]))
+	}
+
+	if sourceID == "" {
+		if len(sources) == 1 {
+			return sources[0], nil
+		}
+		return nil, fmt.Errorf("several LDAP sources exist, pass --source with one of: %s", strings.Join(ids, ", "))
+	}
+
+	for i, source := range sources {
+		if ids[i] == sourceID {
+			return source, nil
+		}
+	}
+
+	return nil, fmt.Errorf("LDAP source %q not found", sourceID)
 }
 
 func getLdapGroupMapping(ldapConfig map[string]interface{}) []AuthLdapGroupMapping {
@@ -365,28 +352,14 @@ func getLdapGroupMapping(ldapConfig map[string]interface{}) []AuthLdapGroupMappi
 	for _, mapping := range groupsMapping.([]interface{}) {
 		m := mapping.(map[string]interface{})
 		groupMapping := AuthLdapGroupMapping{
-			GroupName:              m["groupName"].(string),
-			RoleName:               m["roleName"].(string),
-			Priority:               int32(m["priority"].(float64)),
-			UserExternalIdentifier: stringValue(m["userExternalIdentifier"]),
-			Username:               stringValue(m["username"]),
-			Email:                  stringValue(m["email"]),
+			GroupName: m["groupName"].(string),
+			RoleName:  m["roleName"].(string),
+			Priority:  int32(m["priority"].(float64)),
 		}
 		mappings = append(mappings, groupMapping)
 	}
 
 	return mappings
-}
-
-func applyOptionalStringWithDefault(m map[string]interface{}, key string, value *string, defaultValue string) {
-	if value == nil {
-		return
-	}
-	if *value == "" {
-		m[key] = defaultValue
-		return
-	}
-	m[key] = *value
 }
 
 func stringValue(v interface{}) string {
